@@ -6,7 +6,6 @@ APP_NAME="App"
 
 SOURCES=(
     "src/main.cpp"
-    "src/utils.cpp"
 )
 
 LIBS=(
@@ -16,6 +15,4 @@ LIBS=(
 )
 
 HEADERS=(
-    "src/main.hpp"
-    "src/utils.hpp"
 )
