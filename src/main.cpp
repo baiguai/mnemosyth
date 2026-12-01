@@ -2,9 +2,18 @@
 
 #include "window/window_manager.h"
 
-int main(int argc, char *argv[])
+int main()
 {
-    std::cout<<"Hello Dave\n";
+    WindowManager window;
+    if (!window.create(800, 600, "Mnemosyth"))
+    {
+        std::cerr << "Cannot open display\n";
+        return 1;
+    }
 
-    createWindow();
+    window.show();
+    window.run();
+    window.destroy();
+
+    return 0;
 }

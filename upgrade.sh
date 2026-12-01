@@ -18,6 +18,9 @@
 
 set -euo pipefail
 
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+cd "$ROOT_DIR"
+
 REPO="https://github.com/ArthurSonzogni/FTXUI.git"
 TEMPLATE="CMakeLists.txt.in"
 PATCH="patches/ftxui-c0-delivery.patch"
@@ -62,29 +65,11 @@ for dep in build/_deps/ftxui-src build/_deps/ftxui-build \
     fi
 done
 
-# Regenerate CMakeLists.txt from the template (same as build.sh) and run a
+# Regenerate CMakeLists.txt from CMakeLists.txt.in + config.sh and run a
 # configure pass to fetch the new tag and verify the patch still applies.
 echo ""
 echo "Verifying FTXUI $TARGET fetches and the patch applies..."
-source ./config.sh
-cp "$TEMPLATE" CMakeLists.txt
-sed -i "s/<<TARGET_NAME>>/$APP_NAME/g" CMakeLists.txt
-SOURCES_TMP=$(mktemp)
-for s in "${SOURCES[@]}"; do
-    echo "    $s" >> "$SOURCES_TMP"
-done
-sed -i "/^<<SOURCES>>$/{
-    r $SOURCES_TMP
-    d
-}" CMakeLists.txt
-rm -f "$SOURCES_TMP"
-for lib in "${LIBS[@]}"; do
-    if [[ "$lib" == *::* ]]; then
-        echo "target_link_libraries($APP_NAME PRIVATE $lib)" >> CMakeLists.txt
-    else
-        echo "target_link_libraries($APP_NAME PRIVATE \${CMAKE_SOURCE_DIR}/$lib)" >> CMakeLists.txt
-    fi
-done
+bash "$ROOT_DIR/scripts/generate_cmakelists.sh"
 
 mkdir -p build
 if ! cmake -S . -B build; then

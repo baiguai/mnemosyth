@@ -21,14 +21,17 @@ FetchContent_MakeAvailable(ftxui)
 if(UNIX AND NOT APPLE)
     # Linux/X11
     find_package(X11 REQUIRED)
+    target_sources(App PRIVATE src/window/window_x11.cpp )
     target_link_libraries(App PRIVATE X11::X11 X11::Xfixes)
 elseif(APPLE)
     # macOS
     find_library(COCOA Cocoa)
+    target_sources(App PRIVATE src/window/window_macos.cpp )
     find_library(COREFOUNDATION CoreFoundation)
     target_link_libraries(App PRIVATE ${COCOA} ${COREFOUNDATION})
 elseif(WIN32)
     # Windows
+    target_sources(App PRIVATE src/window/window_win32.cpp )
     target_link_libraries(App PRIVATE user32 kernel32 gdi32)
 endif()
 
