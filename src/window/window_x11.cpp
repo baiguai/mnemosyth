@@ -9,6 +9,7 @@
 /*!
     WindowManager Impl Struct
 */
+//>>
     struct WindowManager::Impl
     {
         Display* display { nullptr };
@@ -19,6 +20,7 @@
         KeyCode hotkeyCode { 0 };
         unsigned int hotkeyMods { 0 };
     };
+//<<
 //!
 
 /*!

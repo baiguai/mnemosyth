@@ -1001,24 +1001,111 @@
             /** @type {NodeT[]} */
             let treeData = [
   {
-    "id": "8e002da8",
-    "title": "src",
+    "id": "b116676c",
+    "title": "Source Code",
     "content": "",
     "children": [
       {
-        "id": "e1107541",
+        "id": "ae2c4610",
+        "title": "main.cpp",
+        "content": "",
+        "children": [
+          {
+            "id": "886fe746",
+            "title": "Main Method",
+            "content": "Main Method\n\nSignature: int main()\nMethod: main\nReturns: int\nCalls:\n    [create]_WindowManager Create Method_\n    [destroy]_WindowManager Destroy Method_\n    [run]_WindowManager Run Method_\n    [show]_WindowManager Show Method_\nCalled By: (none found)",
+            "children": [],
+            "expanded": false
+          }
+        ],
+        "expanded": false
+      },
+      {
+        "id": "1b583b60",
         "title": "window",
         "content": "",
         "children": [
           {
-            "id": "842ec9b5",
+            "id": "449ac391",
+            "title": "window_manager.h",
+            "content": "",
+            "children": [
+              {
+                "id": "3dd678da",
+                "title": "Window Manager Class",
+                "content": "Window Manager Class",
+                "children": [
+                  {
+                    "id": "1a86e5d8",
+                    "title": "Private Members",
+                    "content": "Private Members\n\nstruct Impl;\nstd::unique_ptr<Impl> impl_;\nbool visible_ { false };\nbool running_ { false };",
+                    "children": [],
+                    "expanded": false
+                  },
+                  {
+                    "id": "ec866a05",
+                    "title": "Public Members",
+                    "content": "Public Members\n\nWindowManager();\n~WindowManager();\n\nWindowManager(const WindowManager&) = delete;\nWindowManager& operator=(const WindowManager&) = delete;\n\nbool create (int width = 800, int height = 600, const char* title = \"Mnemosyth\");\nvoid show();\nvoid hide();\nvoid toggle() { if (visible_) hide(); else show(); }\nvoid run();\nvoid destroy();\n\nbool isVisible() const { return visible_; }\nbool isRunning() const { return running_; }",
+                    "children": [],
+                    "expanded": false
+                  }
+                ],
+                "expanded": false
+              }
+            ],
+            "expanded": false
+          },
+          {
+            "id": "9e676151",
             "title": "window_x11.cpp",
             "content": "",
             "children": [
               {
+                "id": "94a2a4d6",
+                "title": "WindowManager Constructor",
+                "content": "WindowManager Constructor\n\nSignature: WindowManager::WindowManager() : impl_(std::make_unique<Impl>())\nConstructor: WindowManager\nInitializers:\n    impl_ std::make_unique<Impl>()\nCalls: (none found)\nCalled By:\n    [WindowManager Destructor]_WindowManager Destructor_\n\nWindowManager::WindowManager()\n    : impl_(std::make_unique<Impl>())\n{}",
+                "children": [],
+                "expanded": false
+              },
+              {
+                "id": "06d42240",
+                "title": "WindowManager Create Method",
+                "content": "WindowManager Create Method\n\nSignature: bool WindowManager::create(int width, int height, const char* title)\nMethod: create\nReturns: bool WindowManager\nParameters:\n    width  int\n    height int\n    title  const char*\nCalls: (none found)\nCalled By:\n    [main]_Main Method_",
+                "children": [],
+                "expanded": false
+              },
+              {
+                "id": "24998f04",
+                "title": "WindowManager Destroy Method",
+                "content": "WindowManager Destroy Method\n\nSignature: void WindowManager::destroy()\nMethod: destroy\nReturns: void WindowManager\nCalls: (none found)\nCalled By:\n    [main]_Main Method_\n    [WindowManager Destructor]_WindowManager Destructor_",
+                "children": [],
+                "expanded": false
+              },
+              {
+                "id": "ffe08cb5",
+                "title": "WindowManager Destructor",
+                "content": "WindowManager Destructor\n\n--------------------------------------------------------------------------------\n\nWindowManager::~WindowManager()\n{\n    destroy();\n}",
+                "children": [],
+                "expanded": false
+              },
+              {
                 "id": "ccb9e61b",
-                "title": "Create X11 Window",
-                "content": "Create X11 Window\n\nSignature: void create()\nMethod: create\nReturns: void\nCalls: (none found)\nCalled By: (none found)\n\nWindow Attributes \n\nXSetWindowAttributes attrs{};\n\nattrs.override_redirect         = True;\nattrs.background_pixel          = BlackPixel(display, screen);\nattrs.event_mask                = ExposureMask | KeyPressMask | StructureNotifyMask;",
+                "title": "WindowManager Impl Struct",
+                "content": "WindowManager Impl Struct\n\nstruct WindowManager::Impl\n{\n    Display* display { nullptr };\n    ::Window window { 0 };\n    ::Window root { 0 };\n    GC gc { nullptr };\n    int screen { 0 };\n    KeyCode hotkeyCode { 0 };\n    unsigned int hotkeyMods { 0 };\n};",
+                "children": [],
+                "expanded": false
+              },
+              {
+                "id": "9d55d58f",
+                "title": "WindowManager Run Method",
+                "content": "WindowManager Run Method\n\nSignature: void WindowManager::run()\nMethod: run\nReturns: void WindowManager\nCalls: (none found)\nCalled By:\n    [main]_Main Method_",
+                "children": [],
+                "expanded": false
+              },
+              {
+                "id": "5de58cee",
+                "title": "WindowManager Show Method",
+                "content": "WindowManager Show Method\n\nSignature: void WindowManager::show()\nMethod: show\nReturns: void WindowManager\nCalls: (none found)\nCalled By:\n    [main]_Main Method_",
                 "children": [],
                 "expanded": false
               }

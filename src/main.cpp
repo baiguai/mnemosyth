@@ -2,6 +2,13 @@
 
 #include "window/window_manager.h"
 
+//!_coderoot=/Source Code
+
+/*!
+    Main Method
+
+    !_method
+*/
 int main()
 {
     WindowManager window;
@@ -17,3 +24,4 @@ int main()
 
     return 0;
 }
+//!
