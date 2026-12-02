@@ -1,0 +1,177 @@
+#include <X11/Xlib.h>
+#include <X11/Xatom.h>
+#include <X11/keysym.h>
+#include <X11/Xutil.h>
+#include <cstdio>
+
+#include "window_manager.h"
+
+/*!
+    WindowManager Impl Struct
+*/
+//>>
+    struct WindowManager::Impl
+    {
+        Display* display { nullptr };
+        ::Window window { 0 };
+        ::Window root { 0 };
+        GC gc { nullptr };
+        int screen { 0 };
+        KeyCode hotkeyCode { 0 };
+        unsigned int hotkeyMods { 0 };
+    };
+//<<
+//!
+
+/*!
+    WindowManager Constructor
+
+    !_ctor
+*/
+//>>
+    WindowManager::WindowManager()
+        : impl_(std::make_unique<Impl>())
+    {}
+//<<
+//!
+
+/*!
+    WindowManager Destructor
+
+    ----
+*/
+//>>
+    WindowManager::~WindowManager()
+    {
+        destroy();
+    }
+//<<
+//!
+
+/*!
+    WindowManager Destroy Method
+
+    !_method
+*/
+    void WindowManager::destroy()
+    {
+        if (!impl_)
+        {
+            return;
+        }
+
+        if (impl_->gc && impl_->display)
+        {
+            XFreeGC(impl_->display, impl_->gc);
+        }
+        if (impl_->window && impl_->display)
+        {
+            XDestroyWindow(impl_->display, impl_->window);
+        }
+        if (impl_->display)
+        {
+            XCloseDisplay(impl_->display);
+        }
+
+        impl_->gc = nullptr;
+        impl_->window = 0;
+        impl_->display = nullptr;
+        visible_ = false;
+        running_ = false;
+    }
+//!
+
+/*!
+    WindowManager Create Method
+
+    !_method
+*/
+    bool WindowManager::create(int width, int height, const char* title)
+    {
+        impl_->display = XOpenDisplay(nullptr);
+        if (!impl_->display)
+        {
+            return false;
+        }
+
+        impl_->screen = DefaultScreen(impl_->display);
+        impl_->root = RootWindow(impl_->display, impl_->screen);
+
+        const int x = (DisplayWidth(impl_->display, impl_->screen) - width) / 2;
+        const int y = (DisplayHeight(impl_->display, impl_->screen) - height) / 2;
+
+        XSetWindowAttributes attrs{};
+        // attrs.override_redirect = true;
+        attrs.background_pixel = BlackPixel(impl_->display, impl_->screen);
+        attrs.event_mask = ExposureMask | KeyPressMask | StructureNotifyMask;
+
+        impl_->window = XCreateWindow(
+            impl_->display, impl_->root,
+            x, y, width, height, 0,
+            CopyFromParent, InputOutput, CopyFromParent,
+            CWBackPixel | CWEventMask, &attrs);
+
+        if (!impl_->window)
+        {
+            return false;
+        }
+
+        XStoreName(impl_->display, impl_->window, title ? title : "Mnemosyth");
+        impl_->gc = XCreateGC(impl_->display, impl_->window, 0, nullptr);
+
+        Atom wmType = XInternAtom(impl_->display, "_NET_WM_WINDOW_TYPE", False);
+        Atom wmDialog = XInternAtom(impl_->display, "_NET_WM_WINDOW_TYPE_DIALOG", False);
+        XChangeProperty(impl_->display, impl_->window, wmType, XA_ATOM, 32, PropModeReplace, (unsigned char*)&wmDialog, 1);
+
+        XFlush(impl_->display);
+
+        return true;
+    }
+//!
+
+/*!
+    WindowManager Show Method
+
+    !_method
+*/
+    void WindowManager::show()
+    {
+        if (!impl_->display || !impl_->window || visible_)
+        {
+            return;
+        }
+
+        XMapRaised(impl_->display, impl_->window);
+        // XSetInputFocus(impl_->display, impl_->window, RevertToParent, CurrentTime);
+        XFlush(impl_->display);
+        visible_ = true;
+    }
+//!
+
+/*!
+    WindowManager Run Method
+
+    !_method
+*/
+    void WindowManager::run()
+    {
+        running_ = true;
+        XEvent ev;
+
+        while (running_)
+        {
+            XNextEvent(impl_->display, &ev);
+
+            if (ev.type == KeyPress)
+            {
+                char buf[8] = {0};
+                KeySym sym = NoSymbol;
+                XLookupString(&ev.xkey, buf, sizeof(buf), &sym, nullptr);
+                if (sym == XK_q || sym == XK_Q)
+                {
+                    running_ = false;
+                }
+            }
+        }
+    }
+//!

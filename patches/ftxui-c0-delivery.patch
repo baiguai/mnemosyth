@@ -1,0 +1,14 @@
+diff --git a/src/ftxui/component/terminal_input_parser.cpp b/src/ftxui/component/terminal_input_parser.cpp
+index 3ba0e69d..00000000 100644
+--- a/src/ftxui/component/terminal_input_parser.cpp
++++ b/src/ftxui/component/terminal_input_parser.cpp
+@@ -175,6 +175,9 @@ TerminalInputParser::Output TerminalInputParser::Parse() {
+   }
+ 
+   if (Current() < 32) {  // C0 NOLINT
++    if (Current() == 24 || Current() == 26) {  // CAN, SUB
++      return DROP;
++    }
+     return SPECIAL;
+   }
+ 
