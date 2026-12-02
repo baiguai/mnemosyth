@@ -3,6 +3,9 @@
 # Build Script
 
 set -e  # Exit on any error
+
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+cd "$ROOT_DIR"
 source ./config.sh
 
 # Determine build type
@@ -23,35 +26,12 @@ fi
 echo "Building Windows EXE..."
 ./build-windows.sh || echo "Warning: Windows build failed, continuing with Linux build..."
 
+# Generate CMakeLists.txt from CMakeLists.txt.in + config.sh
+echo "Generating CMakeLists.txt..."
+bash "$ROOT_DIR/scripts/generate_cmakelists.sh"
+
 # Navigate to build directory
 cd build
-
-# Generate CMakeLists.txt from template using config.sh values
-echo "Generating CMakeLists.txt..."
-cp ../CMakeLists.txt.in ../CMakeLists.txt
-
-# Inject app name
-sed -i "s/<<TARGET_NAME>>/$APP_NAME/g" ../CMakeLists.txt
-
-# Inject source files
-SOURCES_TMP=$(mktemp)
-for s in "${SOURCES[@]}"; do
-    echo "    $s" >> "$SOURCES_TMP"
-done
-sed -i "/^<<SOURCES>>$/{
-    r $SOURCES_TMP
-    d
-}" ../CMakeLists.txt
-rm -f "$SOURCES_TMP"
-
-# Inject library files
-for lib in "${LIBS[@]}"; do
-    if [[ "$lib" == *::* ]]; then
-        echo "target_link_libraries($APP_NAME PRIVATE $lib)" >> ../CMakeLists.txt
-    else
-        echo "target_link_libraries($APP_NAME PRIVATE \${CMAKE_SOURCE_DIR}/$lib)" >> ../CMakeLists.txt
-    fi
-done
 
 # Configure with CMake
 echo "Configuring with CMake..."

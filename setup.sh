@@ -18,6 +18,9 @@
 
 set -e
 
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+cd "$ROOT_DIR"
+
 PREFETCH=0
 case "${1:-}" in
     "" ) ;;
@@ -77,27 +80,8 @@ if ftxui_present; then
     echo "[OK] FTXUI $(ftxui_version) (cached in $FTXUI_SRC)"
 elif [ "$PREFETCH" -eq 1 ]; then
     echo "Prefetching FTXUI dependency (fetch only, no compile)..."
-    # Regenerate CMakeLists.txt from the template, exactly like build.sh does
-    # (keep this block in sync with build.sh / build-windows.sh).
-    source ./config.sh
-    cp CMakeLists.txt.in CMakeLists.txt
-    sed -i "s/<<TARGET_NAME>>/$APP_NAME/g" CMakeLists.txt
-    SOURCES_TMP=$(mktemp)
-    for s in "${SOURCES[@]}"; do
-        echo "    $s" >> "$SOURCES_TMP"
-    done
-    sed -i "/^<<SOURCES>>$/{
-        r $SOURCES_TMP
-        d
-    }" CMakeLists.txt
-    rm -f "$SOURCES_TMP"
-    for lib in "${LIBS[@]}"; do
-        if [[ "$lib" == *::* ]]; then
-            echo "target_link_libraries($APP_NAME PRIVATE $lib)" >> CMakeLists.txt
-        else
-            echo "target_link_libraries($APP_NAME PRIVATE \${CMAKE_SOURCE_DIR}/$lib)" >> CMakeLists.txt
-        fi
-    done
+    # Regenerate CMakeLists.txt from CMakeLists.txt.in + config.sh
+    bash "$ROOT_DIR/scripts/generate_cmakelists.sh"
     mkdir -p build
     # Clear any stale/empty checkout so FetchContent's download step can clone
     # fresh (git clone refuses an existing non-empty directory).

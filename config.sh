@@ -6,7 +6,17 @@ APP_NAME="App"
 
 SOURCES=(
     "src/main.cpp"
-    "src/utils.cpp"
+    "src/config/config.cpp"
+)
+
+NIX_SOURCES=(
+    "src/window/window_x11.cpp"
+)
+WIN_SOURCES=(
+    "src/window/window_win32.cpp"
+)
+MAC_SOURCES=(
+    "src/window/window_macos.cpp"
 )
 
 LIBS=(
@@ -16,6 +26,4 @@ LIBS=(
 )
 
 HEADERS=(
-    "src/main.hpp"
-    "src/utils.hpp"
 )

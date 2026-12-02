@@ -3,9 +3,11 @@
 # Requirements:
 # sudo apt install -y mingw-w64
 
-source ./config.sh
-
 set -e
+
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+cd "$ROOT_DIR"
+source ./config.sh
 
 echo "Building $APP_NAME for Windows..."
 
@@ -15,31 +17,12 @@ if [ "$1" == "r" ]; then
 fi
 echo "Performing $BUILD_TYPE build."
 
-TOOLCHAIN="$(dirname "$0")/cmake/mingw-x86_64.cmake"
+TOOLCHAIN="$ROOT_DIR/cmake/mingw-x86_64.cmake"
 
 mkdir -p build-windows
 
-# Generate CMakeLists.txt from template
-cp CMakeLists.txt.in CMakeLists.txt
-sed -i "s/<<TARGET_NAME>>/$APP_NAME/g" CMakeLists.txt
-SOURCES_TMP=$(mktemp)
-for s in "${SOURCES[@]}"; do
-    echo "    $s" >> "$SOURCES_TMP"
-done
-sed -i "/^<<SOURCES>>$/{
-    r $SOURCES_TMP
-    d
-}" CMakeLists.txt
-
-rm -f "$SOURCES_TMP"
-
-for lib in "${LIBS[@]}"; do
-    if [[ "$lib" == *::* ]]; then
-        echo "target_link_libraries($APP_NAME PRIVATE $lib)" >> CMakeLists.txt
-    else
-        echo "target_link_libraries($APP_NAME PRIVATE \${CMAKE_SOURCE_DIR}/$lib)" >> CMakeLists.txt
-    fi
-done
+# Generate CMakeLists.txt from CMakeLists.txt.in + config.sh
+bash "$ROOT_DIR/scripts/generate_cmakelists.sh"
 
 cmake -DCMAKE_TOOLCHAIN_FILE="$TOOLCHAIN" \
       -DCMAKE_BUILD_TYPE=$BUILD_TYPE \
