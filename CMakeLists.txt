@@ -7,6 +7,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 # Create executable
 add_executable(App
     src/main.cpp
+    src/config/config.cpp
 )
 
 include(FetchContent)

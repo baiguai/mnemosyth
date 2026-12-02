@@ -6,6 +6,7 @@ APP_NAME="App"
 
 SOURCES=(
     "src/main.cpp"
+    "src/config/config.cpp"
 )
 
 NIX_SOURCES=(
