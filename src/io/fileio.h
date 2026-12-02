@@ -45,7 +45,7 @@ std::string GetExecutableDirectory()
     char* lastSlash = nullptr;
     for (char* p = path; *p != '\0'; ++p)
     {
-        if (p == '\\' || p == '/')
+        if (p == PathSep() || p == '/')
         {
             lastSlash = p;
         }
@@ -67,7 +67,7 @@ std::string GetExecutableDirectory()
     char* lastSlash = nullptr;
     for (char* p = path; *p != '\0'; ++p)
     {
-        if (*p == '/')
+        if (*p == PathSep())
         {
             lastSlash = p;
         }
