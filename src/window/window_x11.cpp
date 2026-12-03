@@ -4,7 +4,7 @@
 #include <X11/Xutil.h>
 #include <cstdio>
 
-#include "window_manager.h"
+#include "window_manager.hpp"
 
 /*!
     WindowManager Impl Struct

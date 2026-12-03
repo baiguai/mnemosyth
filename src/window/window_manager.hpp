@@ -1,5 +1,5 @@
-#ifndef WINDOW_MANAGER_H
-#define WINDOW_MANAGER_H
+#pragma once
+
 #include <iostream>
 #include <memory>
 
@@ -45,4 +45,3 @@ class WindowManager
 };
 //!
 
-#endif

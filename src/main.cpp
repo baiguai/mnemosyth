@@ -1,6 +1,6 @@
 #include <iostream>
 
-#include "window/window_manager.h"
+#include "window/window_manager.hpp"
 
 //!_coderoot=/Source Code
 
