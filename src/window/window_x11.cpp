@@ -24,6 +24,25 @@
 //!
 
 /*!
+    Window X11 Helper Methods
+*/
+namespace
+{
+    std::string KeyToken(XEvent& event)
+    {
+        char buffer[8] = {0};
+        KeySym sym = NoSymbol;
+        XLookupString(&event.xkey, buffer, sizeof(buffer), &sym, nullptr);
+
+        const char* name = XKeysymToString(sym);
+        if (name && *name != '\0') return name;
+        if (buffer[0] != '\0') return std::string(1, buffer[0]);
+        return {};
+    }
+}
+//!
+
+/*!
     WindowManager Constructor
 
     !_ctor
@@ -162,15 +181,9 @@
         {
             XNextEvent(impl_->display, &ev);
 
-            if (ev.type == KeyPress)
+            if (ev.type == KeyPress && key_handler_)
             {
-                char buf[8] = {0};
-                KeySym sym = NoSymbol;
-                XLookupString(&ev.xkey, buf, sizeof(buf), &sym, nullptr);
-                if (sym == XK_q || sym == XK_Q)
-                {
-                    running_ = false;
-                }
+                key_handler_(KeyToken(ev));
             }
         }
     }

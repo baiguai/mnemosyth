@@ -1,6 +1,7 @@
 #include "config.hpp"
 
 #include <fstream>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -9,48 +10,107 @@
 /*!
     Config Helper Functions
 */
-namespace nmemosyth::config
+namespace mnemosyth::config
 {
     /*!
-        Split Config File Fields
+        Config Helper Functions
+    */
+    namespace
+    {
+        /*!
+            Split Config File Fields
+
+            !_method
+        */
+        std::vector<std::string> SplitFields(const std::string& line)
+        {
+            std::vector<std::string> fields;
+            std::size_t i = 0;
+
+            while (i < line.size())
+            {
+                // Trim leading spaces/tabs
+                while (i < line.size() && (line[i] == ' ' || line[i] == '\t')) ++i;
+
+                // Handle blank lines
+                if (i >= line.size()) break;
+
+                if (line[i] == '"')
+                {
+                    // Handle quoted text
+                    ++i;
+                    std::string token;
+
+                    while (i < line.size() && line[i] != '"') token += line[i++];
+                    ++i;
+                    fields.push_back(token);
+                }
+                else
+                {
+                    // Build the field until another delimiter is encountered
+                    std::string token;
+
+                    while (i < line.size() && line[i] != ' ' && line[i] != '\t') token += line[i++];
+
+                    fields.push_back(token);
+                }
+            }
+
+            return fields;
+        }
+        //!
+    }
+    //!
+
+    /*!
+        Load Key Bindings Method
 
         !_method
     */
-    std::vector<std::string> SplitFields(const std::string& line)
+    bool LoadKeybindings (const std::string& path, const std::set<std::string>& operations, std::vector<Keybinding>& bindings)
     {
-        std::vector<std::string> fields;
-        std::size_t i = 0;
+        bindings.clear();
 
-        while (i < line.size())
+        std::ifstream file(path);
+        if (!file.is_open()) return false;
+
+        std::string line;
+
+        while (std::getline(file, line))
         {
-            // Trim leading spaces/tabs
-            while (i < line.size() && (line[i] == ' ' || line[i] == '\t')) ++i;
+            if (!line.empty() && line.back() == '\r') line.pop_back();
 
-            // Handle blank lines
-            if (i >= line.size()) break;
+            const auto first = line.find_first_not_of(" \t");
+            if (first == std::string::npos || line[first] == '#') continue;
 
-            if (line[i] == '"')
-            {
-                // Handle quoted text
-                ++i;
-                std::string token;
+            auto fields = SplitFields(line);
 
-                while (i < line.size() && line[i] != '"') token += line[i++];
-                ++i;
-                fields.push_back(token);
-            }
-            else
-            {
-                // Build the field until another delimiter is encountered
-                std::string token;
+            if (fields.size() < 6) return false;
 
-                while (i < line.size() && line[i] != ' ' && line[i] != '\t') token += line[i++];
+            const std::string& mode                 = fields[0];
+            const std::string& key                  = fields[1];
+            const std::string& repeat               = fields[2];
+            const std::string& command              = fields[3];
+            const std::string& operation            = fields[4];
+            const std::string& description          = fields[5];
 
-                fields.push_back(token);
-            }
+            if (operations.find(operation) == operations.end()) return false;
+
+            bindings.push_back
+            (
+                Keybinding
+                {
+                    mode,
+                    key,
+                    repeat == "yes",
+                    command,
+                    operation,
+                    description
+                }
+            );
         }
 
-        return fields;
+        return true;
     }
     //!
 }
