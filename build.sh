@@ -45,6 +45,9 @@ make
 if [ -f "bin/$APP_NAME" ]; then
 
 
+    # Add any custom cp's or other actions here
+    mkdir -p "./bin/config"
+    cp ../config/keybindings.conf "./bin/config/keybindings.conf" 2>/dev/null || true
 
 
     # Add any custom cp's or other actions here
