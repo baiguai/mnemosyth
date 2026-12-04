@@ -8,6 +8,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 add_executable(mnemosyth
     src/main.cpp
     src/config/config.cpp
+    src/operations/operations.cpp
 )
 
 include(FetchContent)

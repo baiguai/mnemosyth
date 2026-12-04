@@ -7,6 +7,7 @@
 #include <vector>
 
 #include "config/config.hpp"
+#include "operations/operations.hpp"
 #include "window/window_manager.hpp"
 
 /*!
@@ -52,8 +53,8 @@ int main(int argc, char* argv[])
 {
     WindowManager window;
 
-    std::map<std::string, std::function<void()>> operations;
-    operations["quit"] = [&window] { window.stop(); };
+    mnemosyth::operations::OperationMap operations;
+    mnemosyth::operations::RegisterOperations(operations, window);
 
     std::set<std::string> operation_names;
     for (const auto& entry : operations)

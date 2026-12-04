@@ -7,6 +7,7 @@ APP_NAME="mnemosyth"
 SOURCES=(
     "src/main.cpp"
     "src/config/config.cpp"
+    "src/operations/operations.cpp"
 )
 
 NIX_SOURCES=(
