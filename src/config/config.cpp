@@ -17,10 +17,8 @@ namespace mnemosyth::config
     */
     namespace
     {
-        /*!
+        /*!m
             Split Config File Fields
-
-            !_method
         */
         std::vector<std::string> SplitFields(const std::string& line)
         {
@@ -62,10 +60,8 @@ namespace mnemosyth::config
     }
     //!
 
-    /*!
+    /*!m
         Load Key Bindings Method
-
-        !_method
     */
     bool LoadKeybindings (const std::string& path, const std::set<std::string>& operations, std::vector<Keybinding>& bindings)
     {

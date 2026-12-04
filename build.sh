@@ -4,6 +4,10 @@
 
 set -e  # Exit on any error
 
+
+./docsgen/gendocs.sh
+
+
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$ROOT_DIR"
 source ./config.sh

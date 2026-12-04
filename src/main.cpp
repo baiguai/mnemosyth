@@ -15,10 +15,8 @@
 */
 namespace
 {
-    /*!
+    /*!m
         Config Path Method
-
-        !_method
     */
     std::filesystem::path ConfigPath(int argc, char* argv[])
     {
@@ -44,10 +42,8 @@ namespace
 
 //!_coderoot=/Source Code
 
-/*!
+/*!m
     Main Method
-
-    !_method
 */
 int main(int argc, char* argv[])
 {

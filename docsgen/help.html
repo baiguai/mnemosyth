@@ -1056,6 +1056,20 @@
         "content": "Describe the following definition\n\n    /*!\n    PadRight\n    !_method\n    */\n    std::string PadRight(const std::string& s, std::size_t width)\n    {...}\n\nReplaces the marker with the signature, method name, return type, qualifiers (const/override/...), and a list of the parameters of the function/method definition that immediately follows the comment. Left untouched when no definition follows (e.g. a `;` declaration). The `Called By` list is generated automatically from calls and callback references; do not write it by hand.",
         "children": [],
         "expanded": false
+      },
+      {
+        "id": "7a1c9e2d",
+        "title": "/*!m",
+        "content": "Shorthand: method doc block\n\n    /*!m\n    PadRight\n    Pads a string.\n    */\n    std::string PadRight(const std::string& s, std::size_t width)\n    {...}\n\nSame as a /*! doc block whose text ends with a blank line and a `!_method` marker: the comment text is output normally, then the following definition is described. The shorthand letter must be followed by whitespace, a newline, or the end of the comment, so a title that merely starts with 'm' is left alone.",
+        "children": [],
+        "expanded": false
+      },
+      {
+        "id": "c4e8b1f3",
+        "title": "/*!c",
+        "content": "Shorthand: constructor doc block\n\n    /*!c\n    Dialog opening\n    */\n    Dialog(std::shared_ptr<EditorState> state, bool* show)\n      : state_(std::move(state)), show_(show_) {}\n\nSame as a /*! doc block whose text ends with a blank line and a `!_ctor` marker. The shorthand letter must be followed by whitespace, a newline, or the end of the comment, so a title that merely starts with 'c' is left alone.",
+        "children": [],
+        "expanded": false
       }
     ],
     "expanded": false

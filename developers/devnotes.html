@@ -1006,15 +1006,173 @@
     "content": "",
     "children": [
       {
+        "id": "a83cd58c",
+        "title": "config",
+        "content": "",
+        "children": [
+          {
+            "id": "93afd639",
+            "title": "config.cpp",
+            "content": "",
+            "children": [
+              {
+                "id": "c54a8361",
+                "title": "Config Helper Functions",
+                "content": "Config Helper Functions",
+                "children": [
+                  {
+                    "id": "b58622e7",
+                    "title": "Config Helper Functions",
+                    "content": "Config Helper Functions",
+                    "children": [
+                      {
+                        "id": "9e398829",
+                        "title": "Split Config File Fields",
+                        "content": "Split Config File Fields\n\nSignature: std::vector<std::string> SplitFields(const std::string& line)\nMethod: SplitFields\nReturns: std::vector<std::string>\nParameters:\n    line const std::string&\nCalls: (none found)\nCalled By:\n    [LoadKeybindings]_Load Key Bindings Method_",
+                        "children": [],
+                        "expanded": false
+                      }
+                    ],
+                    "expanded": false
+                  },
+                  {
+                    "id": "3b89a23b",
+                    "title": "Load Key Bindings Method",
+                    "content": "Load Key Bindings Method\n\nSignature: bool LoadKeybindings (const std::string& path, const std::set<std::string>& operations, std::vector<Keybinding>& bindings)\nMethod: LoadKeybindings\nReturns: bool\nParameters:\n    path       const std::string&\n    operations const std::set<std::string>&\n    bindings   std::vector<Keybinding>&\nCalls:\n    [SplitFields]_Split Config File Fields_\nCalled By:\n    [main]_Main Method_",
+                    "children": [],
+                    "expanded": false
+                  }
+                ],
+                "expanded": false
+              }
+            ],
+            "expanded": false
+          },
+          {
+            "id": "a230afe1",
+            "title": "config.hpp",
+            "content": "",
+            "children": [
+              {
+                "id": "eb723d4a",
+                "title": "Key Binding Struct",
+                "content": "Key Binding Struct\n\nstruct Keybinding\n{\n    std::string mode;\n    std::string key;\n    bool repeatable { false };\n    std::string command;\n    std::string operation;\n    std::string description;\n};",
+                "children": [],
+                "expanded": false
+              },
+              {
+                "id": "4b7ae032",
+                "title": "LoadKeyBindings Forward Declaration",
+                "content": "LoadKeyBindings Forward Declaration\n\n--------------------------------------------------------------------------------\n\nbool LoadKeybindings(const std::string& path, const std::set<std::string>& operations, std::vector<Keybinding>& bindings);",
+                "children": [],
+                "expanded": false
+              }
+            ],
+            "expanded": false
+          }
+        ],
+        "expanded": false
+      },
+      {
+        "id": "e3593b0e",
+        "title": "io",
+        "content": "",
+        "children": [
+          {
+            "id": "db2b8fd8",
+            "title": "fileio.hpp",
+            "content": "",
+            "children": [
+              {
+                "id": "794f688e",
+                "title": "Get Executable Path",
+                "content": "Get Executable Path\n\nSignature: std::string GetExecutableDirectory()\nMethod: GetExecutableDirectory\nReturns: std::string\nCalls:\n    [PathSep]_Get Path Separator_\nCalled By: (none found)\n\n--------------------------------------------------------------------------------\n\nThis returns the app's directory, including a trailing \\ or /",
+                "children": [],
+                "expanded": false
+              },
+              {
+                "id": "52e91e19",
+                "title": "Get Path Separator",
+                "content": "Get Path Separator\n\nSignature: std::string PathSep()\nMethod: PathSep\nReturns: std::string\nCalls: (none found)\nCalled By: (none found)\n\n--------------------------------------------------------------------------------\n\nFor Windows - \\ and for Linux - /",
+                "children": [],
+                "expanded": false
+              }
+            ],
+            "expanded": false
+          }
+        ],
+        "expanded": false
+      },
+      {
         "id": "ae2c4610",
         "title": "main.cpp",
         "content": "",
         "children": [
           {
             "id": "886fe746",
+            "title": "Main Helper Methods",
+            "content": "Main Helper Methods",
+            "children": [
+              {
+                "id": "33648a43",
+                "title": "Config Path Method",
+                "content": "Config Path Method\n\nSignature: std::filesystem::path ConfigPath(int argc, char* argv[])\nMethod: ConfigPath\nReturns: std::filesystem::path\nParameters:\n    argc int\nCalls: (none found)\nCalled By:\n    [main]_Main Method_",
+                "children": [],
+                "expanded": false
+              }
+            ],
+            "expanded": false
+          },
+          {
+            "id": "fb8beac6",
             "title": "Main Method",
-            "content": "Main Method\n\nSignature: int main()\nMethod: main\nReturns: int\nCalls:\n    [create]_WindowManager Create Method_\n    [destroy]_WindowManager Destroy Method_\n    [run]_WindowManager Run Method_\n    [show]_WindowManager Show Method_\nCalled By: (none found)",
+            "content": "Main Method\n\nSignature: int main(int argc, char* argv[])\nMethod: main\nReturns: int\nParameters:\n    argc int\nCalls:\n    [ConfigPath]_Config Path Method_\n    [LoadKeybindings]_Load Key Bindings Method_\n    [RegisterOperations]_Register Operations_\n    [create]_WindowManager Create Method_\n    [destroy]_WindowManager Destroy Method_\n    [run]_WindowManager Run Method_\n    [show]_WindowManager Show Method_\nCalled By: (none found)",
             "children": [],
+            "expanded": false
+          }
+        ],
+        "expanded": false
+      },
+      {
+        "id": "a1b24119",
+        "title": "operations",
+        "content": "",
+        "children": [
+          {
+            "id": "df463030",
+            "title": "operations.cpp",
+            "content": "",
+            "children": [
+              {
+                "id": "9d25b7b3",
+                "title": "Register Operations",
+                "content": "Register Operations\n\nSignature: void RegisterOperations(OperationMap& operations, WindowManager& window)\nMethod: RegisterOperations\nReturns: void\nParameters:\n    operations OperationMap&\n    window     WindowManager&\nCalls:\n    [hide]_WindowManager Hide Method_\nCalled By:\n    [main]_Main Method_\n\n--------------------------------------------------------------------------------\n\nExamples:\n\noperations[\"quit\"] = [&window] { window.stop(); };\noperations[\"hide\"] = [&window] { window.hide(); };",
+                "children": [],
+                "expanded": false
+              }
+            ],
+            "expanded": false
+          },
+          {
+            "id": "9bda69f3",
+            "title": "operations.hpp",
+            "content": "",
+            "children": [
+              {
+                "id": "4da93d18",
+                "title": "Operations Forward Declarations",
+                "content": "Operations Forward Declarations\n\n--------------------------------------------------------------------------------\n\nusing Operation = std::function<void()>;\nusing OperationMap = std::map<std::string, Operation>;\n\nvoid RegisterOperations(OperationMap& operations, WindowManager& window);",
+                "children": [],
+                "expanded": false
+              },
+              {
+                "id": "078fb2d8",
+                "title": "Operations WindowManager Class",
+                "content": "Operations WindowManager Class\n\n--------------------------------------------------------------------------------\n\nclass WindowManager;",
+                "children": [],
+                "expanded": false
+              }
+            ],
             "expanded": false
           }
         ],
@@ -1026,26 +1184,26 @@
         "content": "",
         "children": [
           {
-            "id": "449ac391",
-            "title": "window_manager.h",
+            "id": "ded04c2a",
+            "title": "window_manager.hpp",
             "content": "",
             "children": [
               {
-                "id": "3dd678da",
+                "id": "faddb4e4",
                 "title": "Window Manager Class",
                 "content": "Window Manager Class",
                 "children": [
                   {
-                    "id": "1a86e5d8",
+                    "id": "bad5eb5c",
                     "title": "Private Members",
-                    "content": "Private Members\n\nstruct Impl;\nstd::unique_ptr<Impl> impl_;\nbool visible_ { false };\nbool running_ { false };",
+                    "content": "Private Members\n\nstruct Impl;\nstd::unique_ptr<Impl> impl_;\nbool visible_ { false };\nbool running_ { false };\n\nKeyHandler key_handler_;",
                     "children": [],
                     "expanded": false
                   },
                   {
-                    "id": "ec866a05",
+                    "id": "20bcab6b",
                     "title": "Public Members",
-                    "content": "Public Members\n\nWindowManager();\n~WindowManager();\n\nWindowManager(const WindowManager&) = delete;\nWindowManager& operator=(const WindowManager&) = delete;\n\nbool create (int width = 800, int height = 600, const char* title = \"Mnemosyth\");\nvoid show();\nvoid hide();\nvoid toggle() { if (visible_) hide(); else show(); }\nvoid run();\nvoid destroy();\n\nbool isVisible() const { return visible_; }\nbool isRunning() const { return running_; }",
+                    "content": "Public Members\n\nWindowManager();\n~WindowManager();\n\nWindowManager(const WindowManager&) = delete;\nWindowManager& operator=(const WindowManager&) = delete;\n\nusing KeyHandler = std::function<void(const std::string&)>;\nvoid setKeyHandler(KeyHandler handler) { key_handler_ = std::move(handler); }\nvoid stop() { running_ = false; }\n\nbool create (int width = 800, int height = 600, const char* title = \"Mnemosyth\");\nvoid show();\nvoid hide();\nvoid toggle() { if (visible_) hide(); else show(); }\nvoid run();\nvoid destroy();\n\nbool isVisible() const { return visible_; }\nbool isRunning() const { return running_; }",
                     "children": [],
                     "expanded": false
                   }
@@ -1062,29 +1220,58 @@
             "children": [
               {
                 "id": "94a2a4d6",
+                "title": "Window X11 Helper Methods",
+                "content": "Window X11 Helper Methods",
+                "children": [
+                  {
+                    "id": "44a4e3dc",
+                    "title": "Key Mapper Helper",
+                    "content": "Key Mapper Helper\n\nSignature: const char* ConfigKeyName(KeySym sym)\nMethod: ConfigKeyName\nReturns: const char*\nParameters:\n    sym KeySym\nCalls: (none found)\nCalled By:\n    [KeyToken]_Key Token Handler_\n\n--------------------------------------------------------------------------------\n\nswitch (sym)\n{\n    case XK_Escape:\n        return \"Esc\";\n    default:\n        return nullptr;\n}",
+                    "children": [],
+                    "expanded": false
+                  },
+                  {
+                    "id": "6d2bd2c9",
+                    "title": "Key Token Handler",
+                    "content": "Key Token Handler\n\nSignature: std::string KeyToken(XEvent& event)\nMethod: KeyToken\nReturns: std::string\nParameters:\n    event XEvent&\nCalls:\n    [ConfigKeyName]_Key Mapper Helper_\nCalled By:\n    [run]_WindowManager Run Method_",
+                    "children": [],
+                    "expanded": false
+                  }
+                ],
+                "expanded": false
+              },
+              {
+                "id": "06d42240",
                 "title": "WindowManager Constructor",
                 "content": "WindowManager Constructor\n\nSignature: WindowManager::WindowManager() : impl_(std::make_unique<Impl>())\nConstructor: WindowManager\nInitializers:\n    impl_ std::make_unique<Impl>()\nCalls: (none found)\nCalled By:\n    [WindowManager Destructor]_WindowManager Destructor_\n\nWindowManager::WindowManager()\n    : impl_(std::make_unique<Impl>())\n{}",
                 "children": [],
                 "expanded": false
               },
               {
-                "id": "06d42240",
+                "id": "26a2eeb5",
                 "title": "WindowManager Create Method",
                 "content": "WindowManager Create Method\n\nSignature: bool WindowManager::create(int width, int height, const char* title)\nMethod: create\nReturns: bool WindowManager\nParameters:\n    width  int\n    height int\n    title  const char*\nCalls: (none found)\nCalled By:\n    [main]_Main Method_",
                 "children": [],
                 "expanded": false
               },
               {
-                "id": "24998f04",
+                "id": "9d55d58f",
                 "title": "WindowManager Destroy Method",
                 "content": "WindowManager Destroy Method\n\nSignature: void WindowManager::destroy()\nMethod: destroy\nReturns: void WindowManager\nCalls: (none found)\nCalled By:\n    [main]_Main Method_\n    [WindowManager Destructor]_WindowManager Destructor_",
                 "children": [],
                 "expanded": false
               },
               {
-                "id": "ffe08cb5",
+                "id": "5de58cee",
                 "title": "WindowManager Destructor",
                 "content": "WindowManager Destructor\n\n--------------------------------------------------------------------------------\n\nWindowManager::~WindowManager()\n{\n    destroy();\n}",
+                "children": [],
+                "expanded": false
+              },
+              {
+                "id": "77b9ccd1",
+                "title": "WindowManager Hide Method",
+                "content": "WindowManager Hide Method\n\nSignature: void WindowManager::hide()\nMethod: hide\nReturns: void WindowManager\nCalls: (none found)\nCalled By:\n    [RegisterOperations]_Register Operations_",
                 "children": [],
                 "expanded": false
               },
@@ -1096,14 +1283,14 @@
                 "expanded": false
               },
               {
-                "id": "9d55d58f",
+                "id": "ec1da769",
                 "title": "WindowManager Run Method",
-                "content": "WindowManager Run Method\n\nSignature: void WindowManager::run()\nMethod: run\nReturns: void WindowManager\nCalls: (none found)\nCalled By:\n    [main]_Main Method_",
+                "content": "WindowManager Run Method\n\nSignature: void WindowManager::run()\nMethod: run\nReturns: void WindowManager\nCalls:\n    [KeyToken]_Key Token Handler_\nCalled By:\n    [main]_Main Method_",
                 "children": [],
                 "expanded": false
               },
               {
-                "id": "5de58cee",
+                "id": "85e584c2",
                 "title": "WindowManager Show Method",
                 "content": "WindowManager Show Method\n\nSignature: void WindowManager::show()\nMethod: show\nReturns: void WindowManager\nCalls: (none found)\nCalled By:\n    [main]_Main Method_",
                 "children": [],

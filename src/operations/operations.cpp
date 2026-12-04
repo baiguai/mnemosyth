@@ -3,14 +3,21 @@
 
 namespace mnemosyth::operations
 {
-    /*!
+    /*!m
         Register Operations
-
-        !_method
     */
     void RegisterOperations(OperationMap& operations, WindowManager& window)
     {
+        /*|
+            ----
+
+            Examples:
+
+        */
+        //>>
         operations["quit"] = [&window] { window.stop(); };
+        operations["hide"] = [&window] { window.hide(); };
+        //<<
     }
     //!
 }

@@ -28,24 +28,49 @@
 */
 namespace
 {
+    /*!m
+        Key Mapper Helper
+    */
+    const char* ConfigKeyName(KeySym sym)
+    {
+        //| ----
+        //>>
+        switch (sym)
+        {
+            case XK_Escape:
+                return "Esc";
+            default:
+                return nullptr;
+        }
+        //<<
+    }
+    //!
+
+    /*!m
+        Key Token Handler
+    */
     std::string KeyToken(XEvent& event)
     {
         char buffer[8] = {0};
         KeySym sym = NoSymbol;
         XLookupString(&event.xkey, buffer, sizeof(buffer), &sym, nullptr);
 
+        if (const char* key = ConfigKeyName(sym))
+        {
+            return key;
+        }
+
         const char* name = XKeysymToString(sym);
         if (name && *name != '\0') return name;
         if (buffer[0] != '\0') return std::string(1, buffer[0]);
         return {};
     }
+    //!
 }
 //!
 
-/*!
-    WindowManager Constructor
-
-    !_ctor
+/*!c
+    Constructor
 */
 //>>
     WindowManager::WindowManager()
@@ -55,7 +80,7 @@ namespace
 //!
 
 /*!
-    WindowManager Destructor
+    Destructor
 
     ----
 */
@@ -67,10 +92,8 @@ namespace
 //<<
 //!
 
-/*!
-    WindowManager Destroy Method
-
-    !_method
+/*!m
+    Destroy Method
 */
     void WindowManager::destroy()
     {
@@ -100,10 +123,8 @@ namespace
     }
 //!
 
-/*!
-    WindowManager Create Method
-
-    !_method
+/*!m
+    Create Method
 */
     bool WindowManager::create(int width, int height, const char* title)
     {
@@ -148,10 +169,8 @@ namespace
     }
 //!
 
-/*!
-    WindowManager Show Method
-
-    !_method
+/*!m
+    Show Method
 */
     void WindowManager::show()
     {
@@ -161,16 +180,30 @@ namespace
         }
 
         XMapRaised(impl_->display, impl_->window);
-        // XSetInputFocus(impl_->display, impl_->window, RevertToParent, CurrentTime);
         XFlush(impl_->display);
         visible_ = true;
     }
 //!
 
-/*!
-    WindowManager Run Method
+/*!m
+    WindowManager Hide Method
+*/
+    void WindowManager::hide()
+    {
+        if (impl_->display && impl_->window && !visible_)
+        {
+            return;
+        }
 
-    !_method
+        XUnmapWindow(impl_->display, impl_->window);
+        // XSetInputFocus(impl_->display, impl_->window, RevertToParent, CurrentTime);
+        XFlush(impl_->display);
+        visible_ = false;
+    }
+//!
+
+/*!m
+    WindowManager Run Method
 */
     void WindowManager::run()
     {
