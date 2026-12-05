@@ -3,8 +3,11 @@
 #include <X11/keysym.h>
 #include <X11/Xutil.h>
 #include <cstdio>
+#include <string>
+#include <vector>
 
 #include "window_manager.hpp"
+#include "../input/key_combo.hpp"
 
 /*!
     WindowManager Impl Struct
@@ -17,11 +20,56 @@
         ::Window root { 0 };
         GC gc { nullptr };
         int screen { 0 };
-        KeyCode hotkeyCode { 0 };
-        unsigned int hotkeyMods { 0 };
+
+        struct HotkeyGrab
+        {
+            KeyCode code { 0 };
+            unsigned int modifiers { 0 };
+            std::string token;
+        };
+        std::vector<HotkeyGrab> hotkeyGrabs;
     };
 //<<
 //!
+
+/*!m
+    Key Sym From Name
+*/
+    KeySym KeySymFromName(const std::string& key)
+    {
+        if (key == "Esc") return XK_Escape;
+
+        if (key.size() == 1)
+        {
+            const char ch = key[0];
+            if (ch >= 'a' && ch <= 'z') return XK_a + (ch - 'a');
+            if (ch >= 'A' && ch <= 'Z') return XK_A + (ch - 'A');
+            if (ch >= '0' && ch <= '9') return static_cast<KeySym>(ch);
+        }
+
+        return XStringToKeysym(key.c_str());
+    }
+//!
+
+/*!m
+    XModifierMask
+*/
+    unsigned int XModifierMask(unsigned modifiers)
+    {
+        unsigned int mask = 0;
+
+        if (modifiers & mnemosyth::input::ModCtrl)  mask |= ControlMask;
+        if (modifiers & mnemosyth::input::ModAlt)   mask |= Mod1Mask;
+        if (modifiers & mnemosyth::input::ModShift) mask |= ShiftMask;
+        if (modifiers & mnemosyth::input::ModSuper) mask |= Mod4Mask;
+
+        return mask;
+    }
+//!
+
+
+
+
 
 /*!
     Window X11 Helper Methods
@@ -112,6 +160,14 @@ namespace
         }
         if (impl_->display)
         {
+            if (impl_->display && impl_->root)
+            {
+                XUngrabKey(impl_->display, AnyKey, AnyModifier, impl_->root);
+            }
+            
+            impl_->hotkeyGrabs.clear();
+            impl_->root = 0;
+
             XCloseDisplay(impl_->display);
         }
 
@@ -136,6 +192,8 @@ namespace
 
         impl_->screen = DefaultScreen(impl_->display);
         impl_->root = RootWindow(impl_->display, impl_->screen);
+
+        XSelectInput(impl_->display, impl_->root, KeyPressMask);
 
         const int x = (DisplayWidth(impl_->display, impl_->screen) - width) / 2;
         const int y = (DisplayHeight(impl_->display, impl_->screen) - height) / 2;
@@ -166,6 +224,51 @@ namespace
         XFlush(impl_->display);
 
         return true;
+    }
+//!
+
+/*!m
+    Register Global Hotkeys
+*/
+    void WindowManager::registerGlobalHotkeys(const std::vector<std::string>& combos)
+    {
+        if (!impl_->display || !impl_->root) return;
+
+        XUngrabKey(impl_->display, AnyKey, AnyModifier, impl_->root);
+        impl_->hotkeyGrabs.clear();
+
+        const unsigned int lockVariants[] =
+        {
+            0,
+            LockMask,
+            Mod2Mask,
+            LockMask | Mod2Mask
+        };
+
+        for (const auto& text : combos)
+        {
+            const auto combo = mnemosyth::input::ParseKeyCombo(text);
+            if (!combo) continue;
+
+            const KeySym sym = KeySymFromName(combo->key);
+            if (sym == NoSymbol) continue;
+
+            const KeyCode code = XKeysymToKeycode(impl_->display, sym);
+            if (code == 0) continue;
+
+            const unsigned int modifiers = XModifierMask(combo->modifiers);
+            const std::string token = mnemosyth::input::KeyComboToString(*combo);
+
+            for (unsigned int lock : lockVariants)
+            {
+                XGrabKey(impl_->display, code, modifiers | lock, impl_->root,
+                         False, GrabModeAsync, GrabModeAsync);
+            }
+
+            impl_->hotkeyGrabs.push_back({ code, modifiers, token });
+        }
+
+        XFlush(impl_->display);
     }
 //!
 
@@ -213,8 +316,27 @@ namespace
         while (running_)
         {
             XNextEvent(impl_->display, &ev);
-
-            if (ev.type == KeyPress && key_handler_)
+        
+            if (ev.type != KeyPress) continue;
+        
+            const unsigned int state =
+                ev.xkey.state & (ShiftMask | ControlMask | Mod1Mask | Mod4Mask);
+        
+            bool handledGlobal = false;
+        
+            for (const auto& grab : impl_->hotkeyGrabs)
+            {
+                if (ev.xkey.keycode == grab.code && state == grab.modifiers)
+                {
+                    if (key_handler_) key_handler_(grab.token);
+                    handledGlobal = true;
+                    break;
+                }
+            }
+        
+            if (handledGlobal) continue;
+        
+            if (ev.xkey.window == impl_->window && key_handler_)
             {
                 key_handler_(KeyToken(ev));
             }

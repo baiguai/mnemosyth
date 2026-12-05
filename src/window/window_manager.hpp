@@ -5,6 +5,7 @@
 #include <functional>
 #include <string>
 #include <utility>
+#include <vector>
 
 /*!
     Window Manager Class
@@ -23,6 +24,7 @@ class WindowManager
         WindowManager& operator=(const WindowManager&) = delete;
 
         using KeyHandler = std::function<void(const std::string&)>;
+        void registerGlobalHotkeys(const std::vector<std::string>& combos);
         void setKeyHandler(KeyHandler handler) { key_handler_ = std::move(handler); }
         void stop() { running_ = false; }
 

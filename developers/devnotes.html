@@ -1122,14 +1122,14 @@
               {
                 "id": "7ed65ad4",
                 "title": "Key Combo to String",
-                "content": "Key Combo to String\n\nSignature: std::string KeyComboToString(const KeyCombo& combo)\nMethod: KeyComboToString\nReturns: std::string\nParameters:\n    combo const KeyCombo&\nCalls: (none found)\nCalled By: (none found)",
+                "content": "Key Combo to String\n\nSignature: std::string KeyComboToString(const KeyCombo& combo)\nMethod: KeyComboToString\nReturns: std::string\nParameters:\n    combo const KeyCombo&\nCalls: (none found)\nCalled By:\n    [registerGlobalHotkeys]_Register Global Hotkeys_",
                 "children": [],
                 "expanded": false
               },
               {
                 "id": "8f422dda",
                 "title": "Parse Key Combo",
-                "content": "Parse Key Combo\n\nSignature: std::optional<KeyCombo> ParseKeyCombo(const std::string& text)\nMethod: ParseKeyCombo\nReturns: std::optional<KeyCombo>\nParameters:\n    text const std::string&\nCalls:\n    [CanonicalKeyName]_Canonical Key Name_\n    [ModifierBit]_Modifier Bit_\n    [Split]_Split_\nCalled By: (none found)",
+                "content": "Parse Key Combo\n\nSignature: std::optional<KeyCombo> ParseKeyCombo(const std::string& text)\nMethod: ParseKeyCombo\nReturns: std::optional<KeyCombo>\nParameters:\n    text const std::string&\nCalls:\n    [CanonicalKeyName]_Canonical Key Name_\n    [ModifierBit]_Modifier Bit_\n    [Split]_Split_\nCalled By:\n    [registerGlobalHotkeys]_Register Global Hotkeys_",
                 "children": [],
                 "expanded": false
               }
@@ -1221,7 +1221,7 @@
           {
             "id": "fb8beac6",
             "title": "Main Method",
-            "content": "Main Method\n\nSignature: int main(int argc, char* argv[])\nMethod: main\nReturns: int\nParameters:\n    argc int\nCalls:\n    [ConfigPath]_Config Path Method_\n    [create]_Create Method_\n    [destroy]_Destroy Method_\n    [LoadKeybindings]_Load Key Bindings Method_\n    [RegisterOperations]_Register Operations_\n    [show]_Show Method_\n    [run]_WindowManager Run Method_\nCalled By: (none found)",
+            "content": "Main Method\n\nSignature: int main(int argc, char* argv[])\nMethod: main\nReturns: int\nParameters:\n    argc int\nCalls:\n    [ConfigPath]_Config Path Method_\n    [create]_Create Method_\n    [destroy]_Destroy Method_\n    [LoadKeybindings]_Load Key Bindings Method_\n    [registerGlobalHotkeys]_Register Global Hotkeys_\n    [RegisterOperations]_Register Operations_\n    [show]_Show Method_\n    [run]_WindowManager Run Method_\nCalled By: (none found)",
             "children": [],
             "expanded": false
           }
@@ -1298,7 +1298,7 @@
                   {
                     "id": "20bcab6b",
                     "title": "Public Members",
-                    "content": "Public Members\n\nWindowManager();\n~WindowManager();\n\nWindowManager(const WindowManager&) = delete;\nWindowManager& operator=(const WindowManager&) = delete;\n\nusing KeyHandler = std::function<void(const std::string&)>;\nvoid setKeyHandler(KeyHandler handler) { key_handler_ = std::move(handler); }\nvoid stop() { running_ = false; }\n\nbool create (int width = 800, int height = 600, const char* title = \"Mnemosyth\");\nvoid show();\nvoid hide();\nvoid toggle() { if (visible_) hide(); else show(); }\nvoid run();\nvoid destroy();\n\nbool isVisible() const { return visible_; }\nbool isRunning() const { return running_; }",
+                    "content": "Public Members\n\nWindowManager();\n~WindowManager();\n\nWindowManager(const WindowManager&) = delete;\nWindowManager& operator=(const WindowManager&) = delete;\n\nusing KeyHandler = std::function<void(const std::string&)>;\nvoid registerGlobalHotkeys(const std::vector<std::string>& combos);\nvoid setKeyHandler(KeyHandler handler) { key_handler_ = std::move(handler); }\nvoid stop() { running_ = false; }\n\nbool create (int width = 800, int height = 600, const char* title = \"Mnemosyth\");\nvoid show();\nvoid hide();\nvoid toggle() { if (visible_) hide(); else show(); }\nvoid run();\nvoid destroy();\n\nbool isVisible() const { return visible_; }\nbool isRunning() const { return running_; }",
                     "children": [],
                     "expanded": false
                   }
@@ -1314,54 +1314,68 @@
             "content": "",
             "children": [
               {
-                "id": "06d42240",
+                "id": "9d55d58f",
                 "title": "Constructor",
                 "content": "Constructor\n\nSignature: WindowManager::WindowManager() : impl_(std::make_unique<Impl>())\nConstructor: WindowManager\nInitializers:\n    impl_ std::make_unique<Impl>()\nCalls: (none found)\nCalled By:\n    [Destructor]_Destructor_\n\nWindowManager::WindowManager()\n    : impl_(std::make_unique<Impl>())\n{}",
                 "children": [],
                 "expanded": false
               },
               {
-                "id": "26a2eeb5",
+                "id": "77b9ccd1",
                 "title": "Create Method",
                 "content": "Create Method\n\nSignature: bool WindowManager::create(int width, int height, const char* title)\nMethod: create\nReturns: bool WindowManager\nParameters:\n    width  int\n    height int\n    title  const char*\nCalls: (none found)\nCalled By:\n    [main]_Main Method_",
                 "children": [],
                 "expanded": false
               },
               {
-                "id": "9d55d58f",
+                "id": "85e584c2",
                 "title": "Destroy Method",
                 "content": "Destroy Method\n\nSignature: void WindowManager::destroy()\nMethod: destroy\nReturns: void WindowManager\nCalls: (none found)\nCalled By:\n    [Destructor]_Destructor_\n    [main]_Main Method_",
                 "children": [],
                 "expanded": false
               },
               {
-                "id": "5de58cee",
+                "id": "26a2eeb5",
                 "title": "Destructor",
                 "content": "Destructor\n\n--------------------------------------------------------------------------------\n\nWindowManager::~WindowManager()\n{\n    destroy();\n}",
                 "children": [],
                 "expanded": false
               },
               {
-                "id": "85e584c2",
+                "id": "94a2a4d6",
+                "title": "Key Sym From Name",
+                "content": "Key Sym From Name\n\nSignature: KeySym KeySymFromName(const std::string& key)\nMethod: KeySymFromName\nReturns: KeySym\nParameters:\n    key const std::string&\nCalls: (none found)\nCalled By:\n    [registerGlobalHotkeys]_Register Global Hotkeys_",
+                "children": [],
+                "expanded": false
+              },
+              {
+                "id": "ec1da769",
+                "title": "Register Global Hotkeys",
+                "content": "Register Global Hotkeys\n\nSignature: void WindowManager::registerGlobalHotkeys(const std::vector<std::string>& combos)\nMethod: registerGlobalHotkeys\nReturns: void WindowManager\nParameters:\n    combos const std::vector<std::string>&\nCalls:\n    [KeyComboToString]_Key Combo to String_\n    [KeySymFromName]_Key Sym From Name_\n    [ParseKeyCombo]_Parse Key Combo_\n    [XModifierMask]_XModifierMask_\nCalled By:\n    [main]_Main Method_",
+                "children": [],
+                "expanded": false
+              },
+              {
+                "id": "a9aef852",
                 "title": "Show Method",
                 "content": "Show Method\n\nSignature: void WindowManager::show()\nMethod: show\nReturns: void WindowManager\nCalls: (none found)\nCalled By:\n    [main]_Main Method_\n    [RegisterOperations]_Register Operations_",
                 "children": [],
                 "expanded": false
               },
               {
-                "id": "94a2a4d6",
+                "id": "24998f04",
                 "title": "Window X11 Helper Methods",
                 "content": "Window X11 Helper Methods",
                 "children": [
                   {
-                    "id": "44a4e3dc",
+                    "id": "aef43c0b",
                     "title": "Key Mapper Helper",
                     "content": "Key Mapper Helper\n\nSignature: const char* ConfigKeyName(KeySym sym)\nMethod: ConfigKeyName\nReturns: const char*\nParameters:\n    sym KeySym\nCalls: (none found)\nCalled By:\n    [KeyToken]_Key Token Handler_\n\n--------------------------------------------------------------------------------\n\nswitch (sym)\n{\n    case XK_Escape:\n        return \"Esc\";\n    default:\n        return nullptr;\n}",
                     "children": [],
                     "expanded": false
                   },
                   {
-                    "id": "6d2bd2c9",
+                    "id": "06d3f5fb",
                     "title": "Key Token Handler",
                     "content": "Key Token Handler\n\nSignature: std::string KeyToken(XEvent& event)\nMethod: KeyToken\nReturns: std::string\nParameters:\n    event XEvent&\nCalls:\n    [ConfigKeyName]_Key Mapper Helper_\nCalled By:\n    [run]_WindowManager Run Method_",
                     "children": [],
@@ -1371,7 +1385,7 @@
                 "expanded": false
               },
               {
-                "id": "77b9ccd1",
+                "id": "cf01649a",
                 "title": "WindowManager Hide Method",
                 "content": "WindowManager Hide Method\n\nSignature: void WindowManager::hide()\nMethod: hide\nReturns: void WindowManager\nCalls: (none found)\nCalled By:\n    [RegisterOperations]_Register Operations_",
                 "children": [],
@@ -1380,14 +1394,21 @@
               {
                 "id": "ccb9e61b",
                 "title": "WindowManager Impl Struct",
-                "content": "WindowManager Impl Struct\n\nstruct WindowManager::Impl\n{\n    Display* display { nullptr };\n    ::Window window { 0 };\n    ::Window root { 0 };\n    GC gc { nullptr };\n    int screen { 0 };\n    KeyCode hotkeyCode { 0 };\n    unsigned int hotkeyMods { 0 };\n};",
+                "content": "WindowManager Impl Struct\n\nstruct WindowManager::Impl\n{\n    Display* display { nullptr };\n    ::Window window { 0 };\n    ::Window root { 0 };\n    GC gc { nullptr };\n    int screen { 0 };\n\n    struct HotkeyGrab\n    {\n        KeyCode code { 0 };\n        unsigned int modifiers { 0 };\n        std::string token;\n    };\n    std::vector<HotkeyGrab> hotkeyGrabs;\n};",
                 "children": [],
                 "expanded": false
               },
               {
-                "id": "ec1da769",
+                "id": "90cec71e",
                 "title": "WindowManager Run Method",
                 "content": "WindowManager Run Method\n\nSignature: void WindowManager::run()\nMethod: run\nReturns: void WindowManager\nCalls:\n    [KeyToken]_Key Token Handler_\nCalled By:\n    [main]_Main Method_",
+                "children": [],
+                "expanded": false
+              },
+              {
+                "id": "ffe08cb5",
+                "title": "XModifierMask",
+                "content": "XModifierMask\n\nSignature: unsigned int XModifierMask(unsigned modifiers)\nMethod: XModifierMask\nReturns: unsigned int\nParameters:\n    modifiers unsigned\nCalls: (none found)\nCalled By:\n    [registerGlobalHotkeys]_Register Global Hotkeys_",
                 "children": [],
                 "expanded": false
               }

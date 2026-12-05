@@ -133,6 +133,15 @@ int main(int argc, char* argv[])
         return 1;
     }
 
+    // Global key insert
+    std::vector<std::string> global_keys;
+    global_keys.reserve(global_bindings.size());
+    for (const auto& entry : global_bindings)
+    {
+        global_keys.push_back(entry.first);
+    }
+    window.registerGlobalHotkeys(global_keys);
+
     window.show();
     window.run();
     window.destroy();
