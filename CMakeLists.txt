@@ -9,6 +9,7 @@ add_executable(mnemosyth
     src/main.cpp
     src/config/config.cpp
     src/operations/operations.cpp
+    src/input/key_combo.cpp
 )
 
 include(FetchContent)

@@ -17,6 +17,7 @@ namespace mnemosyth::operations
         //>>
         operations["quit"] = [&window] { window.stop(); };
         operations["hide"] = [&window] { window.hide(); };
+        operations["show"] = [&window] { window.show(); };
         //<<
     }
     //!

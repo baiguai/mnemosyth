@@ -1074,6 +1074,101 @@
         "expanded": false
       },
       {
+        "id": "1629f723",
+        "title": "input",
+        "content": "",
+        "children": [
+          {
+            "id": "b06acfca",
+            "title": "key_combo.cpp",
+            "content": "",
+            "children": [
+              {
+                "id": "d568dc05",
+                "title": "Helper Functions",
+                "content": "Helper Functions",
+                "children": [
+                  {
+                    "id": "aefc5f11",
+                    "title": "Canonical Key Name",
+                    "content": "Canonical Key Name\n\nSignature: std::string CanonicalKeyName(std::string key)\nMethod: CanonicalKeyName\nReturns: std::string\nParameters:\n    key std::string\nCalls: (none found)\nCalled By:\n    [ParseKeyCombo]_Parse Key Combo_",
+                    "children": [],
+                    "expanded": false
+                  },
+                  {
+                    "id": "66759818",
+                    "title": "Modifier Bit",
+                    "content": "Modifier Bit\n\nSignature: bool ModifierBit(const std::string& text, unsigned& bit)\nMethod: ModifierBit\nReturns: bool\nParameters:\n    text const std::string&\n    bit  unsigned&\nCalls: (none found)\nCalled By:\n    [ParseKeyCombo]_Parse Key Combo_",
+                    "children": [],
+                    "expanded": false
+                  },
+                  {
+                    "id": "94762c5a",
+                    "title": "Split",
+                    "content": "Split\n\nSignature: std::vector<std::string> Split(const std::string& value, char delimiter)\nMethod: Split\nReturns: std::vector<std::string>\nParameters:\n    value     const std::string&\n    delimiter char\nCalls:\n    [Trim]_Trim_\nCalled By:\n    [ParseKeyCombo]_Parse Key Combo_",
+                    "children": [],
+                    "expanded": false
+                  },
+                  {
+                    "id": "ed31042b",
+                    "title": "Trim",
+                    "content": "Trim\n\nSignature: std::string Trim(const std::string& value)\nMethod: Trim\nReturns: std::string\nParameters:\n    value const std::string&\nCalls: (none found)\nCalled By:\n    [Split]_Split_",
+                    "children": [],
+                    "expanded": false
+                  }
+                ],
+                "expanded": false
+              },
+              {
+                "id": "7ed65ad4",
+                "title": "Key Combo to String",
+                "content": "Key Combo to String\n\nSignature: std::string KeyComboToString(const KeyCombo& combo)\nMethod: KeyComboToString\nReturns: std::string\nParameters:\n    combo const KeyCombo&\nCalls: (none found)\nCalled By: (none found)",
+                "children": [],
+                "expanded": false
+              },
+              {
+                "id": "8f422dda",
+                "title": "Parse Key Combo",
+                "content": "Parse Key Combo\n\nSignature: std::optional<KeyCombo> ParseKeyCombo(const std::string& text)\nMethod: ParseKeyCombo\nReturns: std::optional<KeyCombo>\nParameters:\n    text const std::string&\nCalls:\n    [CanonicalKeyName]_Canonical Key Name_\n    [ModifierBit]_Modifier Bit_\n    [Split]_Split_\nCalled By: (none found)",
+                "children": [],
+                "expanded": false
+              }
+            ],
+            "expanded": false
+          },
+          {
+            "id": "5022fa7c",
+            "title": "key_combo.hpp",
+            "content": "",
+            "children": [
+              {
+                "id": "0bf7280b",
+                "title": "Forward Declarations",
+                "content": "Forward Declarations\n\n--------------------------------------------------------------------------------\n\nstd::optional<KeyCombo> ParseKeyCombo(const std::string& text);\nstd::string KeyComboToString(const KeyCombo& combo);",
+                "children": [],
+                "expanded": false
+              },
+              {
+                "id": "42fca69b",
+                "title": "KeyCombo Struct",
+                "content": "KeyCombo Struct\n\n--------------------------------------------------------------------------------\n\nstruct KeyCombo\n{\n    unsigned modifiers { ModNone };\n    std::string key;\n};",
+                "children": [],
+                "expanded": false
+              },
+              {
+                "id": "97ad6128",
+                "title": "Modifier Enum",
+                "content": "Modifier Enum\n\n--------------------------------------------------------------------------------\n\nenum Modifier : unsigned\n{\n    ModNone = 0,\n    ModCtrl = 1u << 0,\n    ModAlt = 1u << 1,\n    ModShift = 1u << 2,\n    ModSuper = 1u << 3\n};",
+                "children": [],
+                "expanded": false
+              }
+            ],
+            "expanded": false
+          }
+        ],
+        "expanded": false
+      },
+      {
         "id": "e3593b0e",
         "title": "io",
         "content": "",
@@ -1126,7 +1221,7 @@
           {
             "id": "fb8beac6",
             "title": "Main Method",
-            "content": "Main Method\n\nSignature: int main(int argc, char* argv[])\nMethod: main\nReturns: int\nParameters:\n    argc int\nCalls:\n    [ConfigPath]_Config Path Method_\n    [LoadKeybindings]_Load Key Bindings Method_\n    [RegisterOperations]_Register Operations_\n    [create]_WindowManager Create Method_\n    [destroy]_WindowManager Destroy Method_\n    [run]_WindowManager Run Method_\n    [show]_WindowManager Show Method_\nCalled By: (none found)",
+            "content": "Main Method\n\nSignature: int main(int argc, char* argv[])\nMethod: main\nReturns: int\nParameters:\n    argc int\nCalls:\n    [ConfigPath]_Config Path Method_\n    [create]_Create Method_\n    [destroy]_Destroy Method_\n    [LoadKeybindings]_Load Key Bindings Method_\n    [RegisterOperations]_Register Operations_\n    [show]_Show Method_\n    [run]_WindowManager Run Method_\nCalled By: (none found)",
             "children": [],
             "expanded": false
           }
@@ -1146,7 +1241,7 @@
               {
                 "id": "9d25b7b3",
                 "title": "Register Operations",
-                "content": "Register Operations\n\nSignature: void RegisterOperations(OperationMap& operations, WindowManager& window)\nMethod: RegisterOperations\nReturns: void\nParameters:\n    operations OperationMap&\n    window     WindowManager&\nCalls:\n    [hide]_WindowManager Hide Method_\nCalled By:\n    [main]_Main Method_\n\n--------------------------------------------------------------------------------\n\nExamples:\n\noperations[\"quit\"] = [&window] { window.stop(); };\noperations[\"hide\"] = [&window] { window.hide(); };",
+                "content": "Register Operations\n\nSignature: void RegisterOperations(OperationMap& operations, WindowManager& window)\nMethod: RegisterOperations\nReturns: void\nParameters:\n    operations OperationMap&\n    window     WindowManager&\nCalls:\n    [show]_Show Method_\n    [hide]_WindowManager Hide Method_\nCalled By:\n    [main]_Main Method_\n\n--------------------------------------------------------------------------------\n\nExamples:\n\noperations[\"quit\"] = [&window] { window.stop(); };\noperations[\"hide\"] = [&window] { window.hide(); };\noperations[\"show\"] = [&window] { window.show(); };",
                 "children": [],
                 "expanded": false
               }
@@ -1219,6 +1314,41 @@
             "content": "",
             "children": [
               {
+                "id": "06d42240",
+                "title": "Constructor",
+                "content": "Constructor\n\nSignature: WindowManager::WindowManager() : impl_(std::make_unique<Impl>())\nConstructor: WindowManager\nInitializers:\n    impl_ std::make_unique<Impl>()\nCalls: (none found)\nCalled By:\n    [Destructor]_Destructor_\n\nWindowManager::WindowManager()\n    : impl_(std::make_unique<Impl>())\n{}",
+                "children": [],
+                "expanded": false
+              },
+              {
+                "id": "26a2eeb5",
+                "title": "Create Method",
+                "content": "Create Method\n\nSignature: bool WindowManager::create(int width, int height, const char* title)\nMethod: create\nReturns: bool WindowManager\nParameters:\n    width  int\n    height int\n    title  const char*\nCalls: (none found)\nCalled By:\n    [main]_Main Method_",
+                "children": [],
+                "expanded": false
+              },
+              {
+                "id": "9d55d58f",
+                "title": "Destroy Method",
+                "content": "Destroy Method\n\nSignature: void WindowManager::destroy()\nMethod: destroy\nReturns: void WindowManager\nCalls: (none found)\nCalled By:\n    [Destructor]_Destructor_\n    [main]_Main Method_",
+                "children": [],
+                "expanded": false
+              },
+              {
+                "id": "5de58cee",
+                "title": "Destructor",
+                "content": "Destructor\n\n--------------------------------------------------------------------------------\n\nWindowManager::~WindowManager()\n{\n    destroy();\n}",
+                "children": [],
+                "expanded": false
+              },
+              {
+                "id": "85e584c2",
+                "title": "Show Method",
+                "content": "Show Method\n\nSignature: void WindowManager::show()\nMethod: show\nReturns: void WindowManager\nCalls: (none found)\nCalled By:\n    [main]_Main Method_\n    [RegisterOperations]_Register Operations_",
+                "children": [],
+                "expanded": false
+              },
+              {
                 "id": "94a2a4d6",
                 "title": "Window X11 Helper Methods",
                 "content": "Window X11 Helper Methods",
@@ -1241,34 +1371,6 @@
                 "expanded": false
               },
               {
-                "id": "06d42240",
-                "title": "WindowManager Constructor",
-                "content": "WindowManager Constructor\n\nSignature: WindowManager::WindowManager() : impl_(std::make_unique<Impl>())\nConstructor: WindowManager\nInitializers:\n    impl_ std::make_unique<Impl>()\nCalls: (none found)\nCalled By:\n    [WindowManager Destructor]_WindowManager Destructor_\n\nWindowManager::WindowManager()\n    : impl_(std::make_unique<Impl>())\n{}",
-                "children": [],
-                "expanded": false
-              },
-              {
-                "id": "26a2eeb5",
-                "title": "WindowManager Create Method",
-                "content": "WindowManager Create Method\n\nSignature: bool WindowManager::create(int width, int height, const char* title)\nMethod: create\nReturns: bool WindowManager\nParameters:\n    width  int\n    height int\n    title  const char*\nCalls: (none found)\nCalled By:\n    [main]_Main Method_",
-                "children": [],
-                "expanded": false
-              },
-              {
-                "id": "9d55d58f",
-                "title": "WindowManager Destroy Method",
-                "content": "WindowManager Destroy Method\n\nSignature: void WindowManager::destroy()\nMethod: destroy\nReturns: void WindowManager\nCalls: (none found)\nCalled By:\n    [main]_Main Method_\n    [WindowManager Destructor]_WindowManager Destructor_",
-                "children": [],
-                "expanded": false
-              },
-              {
-                "id": "5de58cee",
-                "title": "WindowManager Destructor",
-                "content": "WindowManager Destructor\n\n--------------------------------------------------------------------------------\n\nWindowManager::~WindowManager()\n{\n    destroy();\n}",
-                "children": [],
-                "expanded": false
-              },
-              {
                 "id": "77b9ccd1",
                 "title": "WindowManager Hide Method",
                 "content": "WindowManager Hide Method\n\nSignature: void WindowManager::hide()\nMethod: hide\nReturns: void WindowManager\nCalls: (none found)\nCalled By:\n    [RegisterOperations]_Register Operations_",
@@ -1286,13 +1388,6 @@
                 "id": "ec1da769",
                 "title": "WindowManager Run Method",
                 "content": "WindowManager Run Method\n\nSignature: void WindowManager::run()\nMethod: run\nReturns: void WindowManager\nCalls:\n    [KeyToken]_Key Token Handler_\nCalled By:\n    [main]_Main Method_",
-                "children": [],
-                "expanded": false
-              },
-              {
-                "id": "85e584c2",
-                "title": "WindowManager Show Method",
-                "content": "WindowManager Show Method\n\nSignature: void WindowManager::show()\nMethod: show\nReturns: void WindowManager\nCalls: (none found)\nCalled By:\n    [main]_Main Method_",
                 "children": [],
                 "expanded": false
               }

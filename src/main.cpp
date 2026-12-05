@@ -69,7 +69,13 @@ int main(int argc, char* argv[])
                   << config_path.string() << "\n";
     }
 
+
+    // Bindings for the MODES
     std::map<std::string, std::string> normal_bindings;
+    std::map<std::string, std::string> global_bindings;
+
+
+
     if (config_ok)
     {
         for (const auto& binding : bindings)
@@ -78,11 +84,16 @@ int main(int argc, char* argv[])
             {
                 normal_bindings[binding.key] = binding.operation;
             }
+
+            if (binding.mode == "GLOBAL" && binding.key != "-")
+            {
+                global_bindings[binding.key] = binding.operation;
+            }
         }
     }
 
     window.setKeyHandler(
-        [&window, config_ok, &normal_bindings, &operations](
+        [&window, config_ok, &normal_bindings, &global_bindings, &operations](
             const std::string& key)
         {
             if (!config_ok)
@@ -91,13 +102,28 @@ int main(int argc, char* argv[])
                 return;
             }
 
-            const auto binding = normal_bindings.find(key);
-            if (binding == normal_bindings.end()) return;
-
-            const auto operation = operations.find(binding->second);
-            if (operation != operations.end())
+            // Handle GLOBAL keys
+            const auto global = global_bindings.find(key);
+            if (global != global_bindings.end())
             {
-                operation->second();
+                const auto operation = operations.find(global->second);
+                if (operation != operations.end())
+                {
+                    operation->second();
+                }
+                return;
+            }
+
+            // Handle NORMAL keys
+            const auto binding = normal_bindings.find(key);
+            if (binding != normal_bindings.end())
+            {
+                const auto operation = operations.find(binding->second);
+                if (operation != operations.end())
+                {
+                    operation->second();
+                }
+                return;
             }
         });
 
