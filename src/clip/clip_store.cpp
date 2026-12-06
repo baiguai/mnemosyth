@@ -1,0 +1,413 @@
+#include "clip_store.hpp"
+
+#include <algorithm>
+#include <ctime>
+#include <string_view>
+#include <system_error>
+#include <utility>
+
+namespace mnemosyth::clips
+{
+    namespace
+    {
+        constexpr std::string_view VaultMagic = "MNEMOSYTH_VAULT";
+        constexpr std::string_view ClipsMagic = "MNEMOSYTH_CLIPS";
+        constexpr std::uint32_t FormatVersion = 1;
+        constexpr std::size_t PreviewLimit = 200;
+
+        /*!m
+            Append Unsigned Integer
+        */
+        void AppendU32(std::vector<unsigned char>& data, std::uint32_t value)
+        {
+            for (int shift = 0; shift < 32; shift += 8)
+            {
+                data.push_back(static_cast<unsigned char>((value >> shift) & 0xff));
+            }
+        }
+        //!
+
+        /*!m
+            Append Unsigned Long Integer
+        */
+        void AppendU64(std::vector<unsigned char>& data, std::uint64_t value)
+        {
+            for (int shift = 0; shift < 64; shift += 8)
+            {
+                data.push_back(static_cast<unsigned char>((value >> shift) & 0xff));
+            }
+        }
+        //!
+
+        /*!m
+            Append Magic Marker
+        */
+        void AppendMagic(std::vector<unsigned char>& data, std::string_view magic)
+        {
+            data.insert(data.end(), magic.begin(), magic.end());
+        }
+        //!
+
+        /*!m
+            Read Unsigned Integer
+        */
+        bool ReadU32(const std::vector<unsigned char>& data, std::size_t& position,
+                     std::uint32_t& value)
+        {
+            if (position + 4 > data.size()) return false;
+
+            value = 0;
+            for (int shift = 0; shift < 32; shift += 8)
+            {
+                value |= static_cast<std::uint32_t>(data[position++]) << shift;
+            }
+
+            return true;
+        }
+        //!
+
+        /*!m
+            Read Unsigned Long Integer
+        */
+        bool ReadU64(const std::vector<unsigned char>& data, std::size_t& position,
+                     std::uint64_t& value)
+        {
+            if (position + 8 > data.size()) return false;
+
+            value = 0;
+            for (int shift = 0; shift < 64; shift += 8)
+            {
+                value |= static_cast<std::uint64_t>(data[position++]) << shift;
+            }
+
+            return true;
+        }
+        //!
+
+        /*!m
+            Read Magic Marker
+        */
+        bool ReadMagic(const std::vector<unsigned char>& data, std::size_t& position,
+                       std::string_view magic)
+        {
+            if (position + magic.size() > data.size()) return false;
+
+            if (!std::equal(magic.begin(), magic.end(), data.begin() + position))
+            {
+                return false;
+            }
+
+            position += magic.size();
+            return true;
+        }
+        //!
+
+        /*!m
+            Read Text Bytes
+        */
+        bool ReadText(const std::vector<unsigned char>& data, std::size_t& position,
+                      std::uint32_t length, std::string& text)
+        {
+            if (position + length > data.size()) return false;
+
+            if (length == 0)
+            {
+                text.clear();
+                return true;
+            }
+
+            text.assign(
+                reinterpret_cast<const char*>(data.data() + position),
+                length);
+            position += length;
+            return true;
+        }
+        //!
+    }
+
+    /*!c
+        Clip Store Constructor
+    */
+    ClipStore::ClipStore(std::filesystem::path clips_dir)
+        : clips_dir_(std::move(clips_dir))
+    {}
+    //!
+
+    /*!m
+        Clip Store Destructor
+    */
+    ClipStore::~ClipStore()
+    {
+        mnemosyth::crypto::ClearKey(key_);
+    }
+    //!
+
+    /*!m
+        Open Encrypted Clip Store
+    */
+    bool ClipStore::Open(std::string& error)
+    {
+        clips_.clear();
+        selected_ = 0;
+
+        std::error_code ec;
+        std::filesystem::create_directories(clips_dir_, ec);
+        if (ec)
+        {
+            error = "cannot create clips directory: " + clips_dir_.string();
+            return false;
+        }
+
+        std::filesystem::permissions(
+            clips_dir_,
+            std::filesystem::perms::owner_all,
+            std::filesystem::perm_options::replace,
+            ec);
+
+        key_path_ = clips_dir_ / ".key";
+        vault_path_ = clips_dir_ / "vault.bin";
+
+        const bool key_exists = std::filesystem::exists(key_path_);
+        const bool vault_exists = std::filesystem::exists(vault_path_);
+
+        if (!key_exists && vault_exists)
+        {
+            error = "encrypted vault exists but its key is missing: " + key_path_.string();
+            return false;
+        }
+
+        if (!mnemosyth::crypto::Initialize(error)) return false;
+        if (!mnemosyth::crypto::LoadOrCreateKey(key_path_, key_, error)) return false;
+
+        key_loaded_ = true;
+
+        if (!vault_exists) return Save(error);
+
+        return LoadVault(error);
+    }
+    //!
+
+    /*!m
+        Load Encrypted Vault
+    */
+    bool ClipStore::LoadVault(std::string& error)
+    {
+        std::vector<unsigned char> file;
+        if (!mnemosyth::crypto::ReadFile(vault_path_, file, error)) return false;
+
+        std::size_t position = 0;
+        if (!ReadMagic(file, position, VaultMagic))
+        {
+            error = "invalid vault file: " + vault_path_.string();
+            return false;
+        }
+
+        std::uint32_t version = 0;
+        if (!ReadU32(file, position, version) || version != FormatVersion)
+        {
+            error = "unsupported vault version";
+            return false;
+        }
+
+        std::vector<unsigned char> sealed(file.begin() + position, file.end());
+        std::vector<unsigned char> plain;
+        if (!mnemosyth::crypto::Decrypt(key_, sealed, plain, error)) return false;
+
+        position = 0;
+        if (!ReadMagic(plain, position, ClipsMagic))
+        {
+            error = "invalid decrypted clip data";
+            return false;
+        }
+
+        if (!ReadU32(plain, position, version) || version != FormatVersion)
+        {
+            error = "unsupported clip data version";
+            return false;
+        }
+
+        std::uint32_t count = 0;
+        if (!ReadU32(plain, position, count) || count > 1000000)
+        {
+            error = "invalid clip count";
+            return false;
+        }
+
+        std::vector<Clip> loaded;
+        loaded.reserve(count);
+
+        for (std::uint32_t i = 0; i < count; ++i)
+        {
+            Clip clip;
+
+            if (position + clip.id.size() > plain.size())
+            {
+                error = "truncated clip identifier";
+                return false;
+            }
+
+            std::copy_n(plain.begin() + position, clip.id.size(), clip.id.begin());
+            position += clip.id.size();
+
+            if (position >= plain.size())
+            {
+                error = "truncated clip flags";
+                return false;
+            }
+
+            clip.pinned = (plain[position++] & 0x01) != 0;
+
+            std::uint64_t created = 0;
+            if (!ReadU64(plain, position, created))
+            {
+                error = "truncated clip timestamp";
+                return false;
+            }
+            clip.created_at = static_cast<std::int64_t>(created);
+
+            std::uint32_t length = 0;
+            if (!ReadU32(plain, position, length))
+            {
+                error = "truncated clip length";
+                return false;
+            }
+
+            if (!ReadText(plain, position, length, clip.text))
+            {
+                error = "truncated clip text";
+                return false;
+            }
+
+            loaded.push_back(std::move(clip));
+        }
+
+        clips_ = std::move(loaded);
+        selected_ = 0;
+        return true;
+    }
+    //!
+
+    /*!m
+        Save Encrypted Vault
+    */
+    bool ClipStore::Save(std::string& error)
+    {
+        if (!key_loaded_)
+        {
+            error = "clip store is not open";
+            return false;
+        }
+
+        std::vector<unsigned char> plain;
+        AppendMagic(plain, ClipsMagic);
+        AppendU32(plain, FormatVersion);
+        AppendU32(plain, static_cast<std::uint32_t>(clips_.size()));
+
+        for (const auto& clip : clips_)
+        {
+            plain.insert(plain.end(), clip.id.begin(), clip.id.end());
+            plain.push_back(clip.pinned ? 0x01 : 0x00);
+            AppendU64(plain, static_cast<std::uint64_t>(clip.created_at));
+            AppendU32(plain, static_cast<std::uint32_t>(clip.text.size()));
+            plain.insert(plain.end(), clip.text.begin(), clip.text.end());
+        }
+
+        std::vector<unsigned char> sealed;
+        if (!mnemosyth::crypto::Encrypt(key_, plain, sealed, error)) return false;
+
+        std::vector<unsigned char> file;
+        AppendMagic(file, VaultMagic);
+        AppendU32(file, FormatVersion);
+        file.insert(file.end(), sealed.begin(), sealed.end());
+
+        return mnemosyth::crypto::WriteFileAtomic(vault_path_, file, error);
+    }
+    //!
+
+    /*!m
+        Add Clip
+    */
+    bool ClipStore::Add(std::string text, std::string& error)
+    {
+        Clip clip;
+        mnemosyth::crypto::RandomBytes(clip.id.data(), clip.id.size());
+        clip.text = std::move(text);
+        clip.created_at = static_cast<std::int64_t>(std::time(nullptr));
+
+        clips_.push_back(clip);
+        selected_ = clips_.size() - 1;
+
+        if (!Save(error))
+        {
+            clips_.pop_back();
+            selected_ = clips_.empty() ? 0 : clips_.size() - 1;
+            return false;
+        }
+
+        return true;
+    }
+    //!
+
+    /*!m
+        Build Display Rows
+    */
+    std::vector<std::string> ClipStore::DisplayRows() const
+    {
+        std::vector<std::string> rows;
+        rows.reserve(clips_.size());
+
+        for (const auto& clip : clips_)
+        {
+            std::string row;
+            if (clip.pinned) row += "* ";
+
+            std::string preview;
+            preview.reserve(std::min<std::size_t>(clip.text.size(), PreviewLimit));
+
+            for (char ch : clip.text)
+            {
+                if (preview.size() >= PreviewLimit)
+                {
+                    preview += "...";
+                    break;
+                }
+
+                if (ch == '\n' || ch == '\r' || ch == '\t')
+                {
+                    preview += ' ';
+                }
+                else
+                {
+                    preview += ch;
+                }
+            }
+
+            if (preview.empty()) preview = "(empty)";
+            row += preview;
+            rows.push_back(std::move(row));
+        }
+
+        return rows;
+    }
+    //!
+
+    /*!m
+        Select Next Clip
+    */
+    void ClipStore::SelectNext()
+    {
+        if (clips_.empty()) return;
+        if (selected_ + 1 < clips_.size()) ++selected_;
+    }
+    //!
+
+    /*!m
+        Select Previous Clip
+    */
+    void ClipStore::SelectPrevious()
+    {
+        if (selected_ == 0) return;
+        --selected_;
+    }
+    //!
+}

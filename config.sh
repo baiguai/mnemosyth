@@ -2,11 +2,15 @@
 
 # Central configuration - edit values here, all scripts pick them up
 
-APP_NAME="App"
+APP_NAME="mnemosyth"
 
 SOURCES=(
     "src/main.cpp"
     "src/config/config.cpp"
+    "src/crypto/secret_box.cpp"
+    "src/clip/clip_store.cpp"
+    "src/operations/operations.cpp"
+    "src/input/key_combo.cpp"
 )
 
 NIX_SOURCES=(

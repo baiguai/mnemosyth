@@ -35,6 +35,17 @@ elseif(WIN32)
     target_link_libraries(<<TARGET_NAME>> PRIVATE user32 kernel32 gdi32)
 endif()
 
+# Encrypted clip storage
+find_path(SODIUM_INCLUDE_DIR sodium.h)
+find_library(SODIUM_LIBRARY sodium)
+if(SODIUM_INCLUDE_DIR AND SODIUM_LIBRARY)
+    target_include_directories(<<TARGET_NAME>> PRIVATE ${SODIUM_INCLUDE_DIR})
+    target_link_libraries(<<TARGET_NAME>> PRIVATE ${SODIUM_LIBRARY})
+    target_compile_definitions(<<TARGET_NAME>> PRIVATE MNEMOSYTH_HAVE_SODIUM=1)
+else()
+    message(WARNING "libsodium not found; encrypted clip storage will be unavailable")
+endif()
+
 # Compiler-specific options
 if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU" OR CMAKE_CXX_COMPILER_ID STREQUAL "Clang")
     target_compile_options(<<TARGET_NAME>> PRIVATE -Wall -Wextra -O2)
