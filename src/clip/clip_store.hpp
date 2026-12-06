@@ -1,0 +1,73 @@
+#pragma once
+
+#include <array>
+#include <cstddef>
+#include <cstdint>
+#include <filesystem>
+#include <string>
+#include <vector>
+
+#include "../crypto/secret_box.hpp"
+
+namespace mnemosyth::clips
+{
+    /*!
+        Clip Struct
+
+        ----
+    */
+    //>>
+    struct Clip
+    {
+        std::array<unsigned char, 16> id { };
+        std::string text;
+        std::int64_t created_at { 0 };
+        bool pinned { false };
+    };
+    //<<
+    //!
+
+    /*!
+        Encrypted Clip Store
+
+        ----
+    */
+    class ClipStore
+    {
+        public:
+            //>>
+            explicit ClipStore(std::filesystem::path clips_dir);
+            ~ClipStore();
+
+            ClipStore(const ClipStore&) = delete;
+            ClipStore& operator=(const ClipStore&) = delete;
+
+            bool Open(std::string& error);
+            bool Save(std::string& error);
+            bool Add(std::string text, std::string& error);
+
+            const std::vector<Clip>& Items() const { return clips_; }
+            std::vector<std::string> DisplayRows() const;
+            std::size_t Selected() const { return selected_; }
+
+            void SelectNext();
+            void SelectPrevious();
+            //<<
+
+        private:
+            //>>
+            bool LoadVault(std::string& error);
+
+            std::filesystem::path clips_dir_;
+            std::filesystem::path key_path_;
+            std::filesystem::path vault_path_;
+
+            mnemosyth::crypto::Key key_ { };
+            bool key_loaded_ { false };
+
+            std::vector<Clip> clips_;
+            std::size_t selected_ { 0 };
+            //<<
+    };
+    //!
+}

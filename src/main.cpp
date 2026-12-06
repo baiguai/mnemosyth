@@ -1,22 +1,160 @@
 #include <iostream>
+#include <filesystem>
+#include <functional>
+#include <map>
+#include <set>
+#include <string>
+#include <vector>
 
-#include "window/window_manager.h"
+#include "app/app_state.hpp"
+#include "clip/clip_store.hpp"
+#include "config/config.hpp"
+#include "operations/operations.hpp"
+#include "window/window_manager.hpp"
+
+/*!
+    Main Helper Methods
+*/
+namespace
+{
+    /*!m
+        Config Path Method
+    */
+    std::filesystem::path ConfigPath(int argc, char* argv[])
+    {
+        namespace fs = std::filesystem;
+
+        fs::path path;
+        if (argc > 0 && argv[0])
+        {
+            path = fs::path(argv[0]).parent_path()
+                 / "config" / "keybindings.conf";
+        }
+
+        if (path.empty() || !fs::exists(path))
+        {
+            path = "config/keybindings.conf";
+        }
+
+        return path;
+    }
+    //!
+}
+//!
 
 //!_coderoot=/Source Code
 
-/*!
+/*!m
     Main Method
-
-    !_method
 */
-int main()
+int main(int argc, char* argv[])
 {
     WindowManager window;
+    mnemosyth::app::AppState state;
+
+    mnemosyth::clips::ClipStore clips("clips");
+    std::string clip_error;
+    if (!clips.Open(clip_error))
+    {
+        std::cerr << "Cannot open encrypted clip store: " << clip_error << "\n";
+        return 1;
+    }
+
+    mnemosyth::operations::OperationMap operations;
+    mnemosyth::operations::RegisterOperations(operations, window, clips);
+
+    std::set<std::string> operation_names;
+    for (const auto& entry : operations)
+    {
+        operation_names.insert(entry.first);
+    }
+
+    std::vector<mnemosyth::config::Keybinding> bindings;
+    const auto config_path = ConfigPath(argc, argv);
+    const bool config_ok = mnemosyth::config::LoadKeybindings(
+        config_path.string(), operation_names, bindings);
+
+    if (!config_ok)
+    {
+        std::cerr << "Warning: could not load keybindings from "
+                  << config_path.string() << "\n";
+    }
+
+
+    // Bindings for the MODES
+    std::map<std::string, std::string> normal_bindings;
+    std::map<std::string, std::string> global_bindings;
+
+
+
+    if (config_ok)
+    {
+        for (const auto& binding : bindings)
+        {
+            if (binding.mode == "NORMAL" && binding.key != "-")
+            {
+                normal_bindings[binding.key] = binding.operation;
+            }
+
+            if (binding.mode == "GLOBAL" && binding.key != "-")
+            {
+                global_bindings[binding.key] = binding.operation;
+            }
+        }
+    }
+
+    window.setKeyHandler(
+        [&window, config_ok, &normal_bindings, &global_bindings, &operations](
+            const std::string& key)
+        {
+            if (!config_ok)
+            {
+                if (key == "q" || key == "Q") window.stop();
+                return;
+            }
+
+            // Handle GLOBAL keys
+            const auto global = global_bindings.find(key);
+            if (global != global_bindings.end())
+            {
+                const auto operation = operations.find(global->second);
+                if (operation != operations.end())
+                {
+                    operation->second();
+                }
+                return;
+            }
+
+            // Handle NORMAL keys
+            const auto binding = normal_bindings.find(key);
+            if (binding != normal_bindings.end())
+            {
+                const auto operation = operations.find(binding->second);
+                if (operation != operations.end())
+                {
+                    operation->second();
+                }
+                return;
+            }
+        });
+
     if (!window.create(800, 600, "Mnemosyth"))
     {
         std::cerr << "Cannot open display\n";
         return 1;
     }
+
+    window.setMode(mnemosyth::mode::ModeName(state.mode));
+    window.setList(clips.DisplayRows(), clips.Selected());
+
+    // Global key insert
+    std::vector<std::string> global_keys;
+    global_keys.reserve(global_bindings.size());
+    for (const auto& entry : global_bindings)
+    {
+        global_keys.push_back(entry.first);
+    }
+    window.registerGlobalHotkeys(global_keys);
 
     window.show();
     window.run();

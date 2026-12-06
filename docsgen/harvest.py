@@ -59,6 +59,12 @@ Comment grammar (all harvested from files under src/):
                            a constructor definition; also lists the initializer
                            members (and qualifiers such as explicit/noexcept).
 
+    /*!m <body> */         Shorthand doc block.  Same as `/*! <body> */` with
+                           a blank line and `!_method` appended to the body,
+                           so the following definition is described without
+                           writing the marker line.
+    /*!c <body> */         Shorthand doc block for `!_ctor`.
+
     Calls are matched against the other !_method/!_ctor definitions using the
     per-language call_regexes in langs/*.json, and linked by the target node's
     title (e.g. [printMessage]_Print Message_).  A call with no documented
@@ -167,6 +173,10 @@ class Language:
         self.callable_parser = call.get("parser", "c_like")
         self.method_token = call.get("method_token", "!_method")
         self.ctor_token = call.get("ctor_token", "!_ctor")
+        # Block-doc shorthand letters, e.g. {"m": "!_method"}: a comment that
+        # begins `/*!m ...` is treated as the remaining text followed by a
+        # blank line and the mapped marker.
+        self.shorthands = dict(call.get("shorthands", {}))
         self.method_mark_re = re.compile(
             call.get("method_regex",
                      r"^[ \t]*%s[ \t]*$" % re.escape(self.method_token)), re.M)
@@ -619,6 +629,28 @@ def extract_definition(src, pos, lang):
     return None
 
 
+def expand_shorthand(body, lang):
+    """Expand a `/*!m ...` / `/*!c ...` doc-comment shorthand.
+
+    When the text just after the block doc marker starts with a configured
+    shorthand letter (and that letter is not the start of a word), drop the
+    letter and append a blank line plus the mapped marker.  The result then
+    flows through callable_description() exactly as if the marker had been
+    written on its own line at the end of the comment."""
+    doc = lang.block_markers.get("doc")
+    if not doc or not lang.shorthands or not body.startswith(doc):
+        return body
+    rest = body[len(doc):]
+    for letter, token in lang.shorthands.items():
+        if not rest.startswith(letter):
+            continue
+        after = rest[len(letter):]
+        if after and (after[0].isalnum() or after[0] == "_"):
+            continue
+        return doc + after.rstrip() + "\n\n" + token
+    return body
+
+
 def callable_description(src, code_pos, body, lang):
     """Replace a method/constructor marker line (see lang.method_mark_re /
     ctor_mark_re) in a comment body with a description of the
@@ -764,8 +796,9 @@ def scan_file(path, lang):
                 line += src.count("\n", i, n)
                 i = n
             else:
+                body = expand_shorthand(src[i + len(bo):end], lang)
                 body, meta = callable_description(
-                    src, end + len(bc), src[i + len(bo):end], lang)
+                    src, end + len(bc), body, lang)
                 items.append(("block", body, start_line, meta))
                 line += src.count("\n", i, end + len(bc))
                 i = end + len(bc)

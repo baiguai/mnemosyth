@@ -1,7 +1,12 @@
-#ifndef WINDOW_MANAGER_H
-#define WINDOW_MANAGER_H
+#pragma once
+
+#include <cstddef>
 #include <iostream>
 #include <memory>
+#include <functional>
+#include <string>
+#include <utility>
+#include <vector>
 
 /*!
     Window Manager Class
@@ -18,6 +23,15 @@ class WindowManager
 
         WindowManager(const WindowManager&) = delete;
         WindowManager& operator=(const WindowManager&) = delete;
+
+        using KeyHandler = std::function<void(const std::string&)>;
+        void registerGlobalHotkeys(const std::vector<std::string>& combos);
+        void setKeyHandler(KeyHandler handler) { key_handler_ = std::move(handler); }
+        void stop() { running_ = false; }
+
+        void setMode(const std::string& mode);
+        void setList(std::vector<std::string> rows, std::size_t selected);
+        void refresh();
 
         bool create (int width = 800, int height = 600, const char* title = "Mnemosyth");
         void show();
@@ -40,9 +54,12 @@ class WindowManager
         std::unique_ptr<Impl> impl_;
         bool visible_ { false };
         bool running_ { false };
+
+        KeyHandler key_handler_;
+
+        void drawList();
         //<<
     //!
 };
 //!
 
-#endif

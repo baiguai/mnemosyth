@@ -1,13 +1,17 @@
 cmake_minimum_required(VERSION 3.16)
-project(App VERSION 1.0.0 LANGUAGES CXX)
+project(mnemosyth VERSION 1.0.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 # Create executable
-add_executable(App
+add_executable(mnemosyth
     src/main.cpp
     src/config/config.cpp
+    src/crypto/secret_box.cpp
+    src/clip/clip_store.cpp
+    src/operations/operations.cpp
+    src/input/key_combo.cpp
 )
 
 include(FetchContent)
@@ -22,29 +26,40 @@ FetchContent_MakeAvailable(ftxui)
 if(UNIX AND NOT APPLE)
     # Linux/X11
     find_package(X11 REQUIRED)
-    target_sources(App PRIVATE src/window/window_x11.cpp )
-    target_link_libraries(App PRIVATE X11::X11 X11::Xfixes)
+    target_sources(mnemosyth PRIVATE src/window/window_x11.cpp )
+    target_link_libraries(mnemosyth PRIVATE X11::X11 X11::Xfixes)
 elseif(APPLE)
     # macOS
     find_library(COCOA Cocoa)
-    target_sources(App PRIVATE src/window/window_macos.cpp )
+    target_sources(mnemosyth PRIVATE src/window/window_macos.cpp )
     find_library(COREFOUNDATION CoreFoundation)
-    target_link_libraries(App PRIVATE ${COCOA} ${COREFOUNDATION})
+    target_link_libraries(mnemosyth PRIVATE ${COCOA} ${COREFOUNDATION})
 elseif(WIN32)
     # Windows
-    target_sources(App PRIVATE src/window/window_win32.cpp )
-    target_link_libraries(App PRIVATE user32 kernel32 gdi32)
+    target_sources(mnemosyth PRIVATE src/window/window_win32.cpp )
+    target_link_libraries(mnemosyth PRIVATE user32 kernel32 gdi32)
+endif()
+
+# Encrypted clip storage
+find_path(SODIUM_INCLUDE_DIR sodium.h)
+find_library(SODIUM_LIBRARY sodium)
+if(SODIUM_INCLUDE_DIR AND SODIUM_LIBRARY)
+    target_include_directories(mnemosyth PRIVATE ${SODIUM_INCLUDE_DIR})
+    target_link_libraries(mnemosyth PRIVATE ${SODIUM_LIBRARY})
+    target_compile_definitions(mnemosyth PRIVATE MNEMOSYTH_HAVE_SODIUM=1)
+else()
+    message(WARNING "libsodium not found; encrypted clip storage will be unavailable")
 endif()
 
 # Compiler-specific options
 if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU" OR CMAKE_CXX_COMPILER_ID STREQUAL "Clang")
-    target_compile_options(App PRIVATE -Wall -Wextra -O2)
+    target_compile_options(mnemosyth PRIVATE -Wall -Wextra -O2)
 endif()
 
 # Set output directory
-set_target_properties(App PROPERTIES
+set_target_properties(mnemosyth PROPERTIES
     RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin
 )
-target_link_libraries(App PRIVATE ftxui::screen)
-target_link_libraries(App PRIVATE ftxui::dom)
-target_link_libraries(App PRIVATE ftxui::component)
+target_link_libraries(mnemosyth PRIVATE ftxui::screen)
+target_link_libraries(mnemosyth PRIVATE ftxui::dom)
+target_link_libraries(mnemosyth PRIVATE ftxui::component)
