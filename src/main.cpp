@@ -6,6 +6,8 @@
 #include <string>
 #include <vector>
 
+#include "app/app_state.hpp"
+#include "clip/clip_store.hpp"
 #include "config/config.hpp"
 #include "operations/operations.hpp"
 #include "window/window_manager.hpp"
@@ -48,9 +50,18 @@ namespace
 int main(int argc, char* argv[])
 {
     WindowManager window;
+    mnemosyth::app::AppState state;
+
+    mnemosyth::clips::ClipStore clips("clips");
+    std::string clip_error;
+    if (!clips.Open(clip_error))
+    {
+        std::cerr << "Cannot open encrypted clip store: " << clip_error << "\n";
+        return 1;
+    }
 
     mnemosyth::operations::OperationMap operations;
-    mnemosyth::operations::RegisterOperations(operations, window);
+    mnemosyth::operations::RegisterOperations(operations, window, clips);
 
     std::set<std::string> operation_names;
     for (const auto& entry : operations)
@@ -132,6 +143,9 @@ int main(int argc, char* argv[])
         std::cerr << "Cannot open display\n";
         return 1;
     }
+
+    window.setMode(mnemosyth::mode::ModeName(state.mode));
+    window.setList(clips.DisplayRows(), clips.Selected());
 
     // Global key insert
     std::vector<std::string> global_keys;

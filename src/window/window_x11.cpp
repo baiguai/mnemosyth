@@ -2,8 +2,10 @@
 #include <X11/Xatom.h>
 #include <X11/keysym.h>
 #include <X11/Xutil.h>
+#include <algorithm>
 #include <cstdio>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "window_manager.hpp"
@@ -19,7 +21,13 @@
         ::Window window { 0 };
         ::Window root { 0 };
         GC gc { nullptr };
+        XFontStruct* font { nullptr };
         int screen { 0 };
+
+        std::vector<std::string> listRows;
+        std::size_t listSelected { 0 };
+        int listOffset { 0 };
+        std::string modeLabel { "NORMAL" };
 
         struct HotkeyGrab
         {
@@ -154,6 +162,10 @@ namespace
         {
             XFreeGC(impl_->display, impl_->gc);
         }
+        if (impl_->font && impl_->display)
+        {
+            XFreeFont(impl_->display, impl_->font);
+        }
         if (impl_->window && impl_->display)
         {
             XDestroyWindow(impl_->display, impl_->window);
@@ -172,8 +184,12 @@ namespace
         }
 
         impl_->gc = nullptr;
+        impl_->font = nullptr;
         impl_->window = 0;
         impl_->display = nullptr;
+        impl_->listRows.clear();
+        impl_->listSelected = 0;
+        impl_->listOffset = 0;
         visible_ = false;
         running_ = false;
     }
@@ -216,6 +232,12 @@ namespace
 
         XStoreName(impl_->display, impl_->window, title ? title : "Mnemosyth");
         impl_->gc = XCreateGC(impl_->display, impl_->window, 0, nullptr);
+        impl_->font = XLoadQueryFont(impl_->display, "fixed");
+
+        if (impl_->font)
+        {
+            XSetFont(impl_->display, impl_->gc, impl_->font->fid);
+        }
 
         Atom wmType = XInternAtom(impl_->display, "_NET_WM_WINDOW_TYPE", False);
         Atom wmDialog = XInternAtom(impl_->display, "_NET_WM_WINDOW_TYPE_DIALOG", False);
@@ -273,6 +295,189 @@ namespace
 //!
 
 /*!m
+    Set List Content
+*/
+    void WindowManager::setList(std::vector<std::string> rows, std::size_t selected)
+    {
+        if (!impl_) return;
+
+        impl_->listRows = std::move(rows);
+        impl_->listOffset = 0;
+
+        if (impl_->listRows.empty())
+        {
+            impl_->listSelected = 0;
+        }
+        else
+        {
+            impl_->listSelected = std::min(selected, impl_->listRows.size() - 1);
+        }
+
+        refresh();
+    }
+//!
+
+/*!m
+    Refresh Window
+*/
+    void WindowManager::refresh()
+    {
+        if (!impl_ || !impl_->display || !impl_->window) return;
+
+        if (visible_)
+        {
+            drawList();
+            XFlush(impl_->display);
+        }
+    }
+//!
+
+/*!m
+    Set Mode
+
+    Updates the mode label shown in the bottom status bar.
+*/
+    void WindowManager::setMode(const std::string& mode)
+    {
+        if (!impl_) return;
+
+        impl_->modeLabel = mode;
+        refresh();
+    }
+//!
+
+/*!m
+    Draw Clip List
+
+    Draws the scrollable clip rows and the bottom mode status bar.
+*/
+    void WindowManager::drawList()
+    {
+        if (!impl_->display || !impl_->window || !impl_->gc) return;
+
+        XWindowAttributes attrs{};
+        if (!XGetWindowAttributes(impl_->display, impl_->window, &attrs)) return;
+
+        const int width = attrs.width;
+        const int height = attrs.height;
+        const int left = 12;
+        const int top = 12;
+
+        XSetForeground(impl_->display, impl_->gc, BlackPixel(impl_->display, impl_->screen));
+        XFillRectangle(impl_->display, impl_->window, impl_->gc, 0, 0, width, height);
+        XSetForeground(impl_->display, impl_->gc, WhitePixel(impl_->display, impl_->screen));
+
+        const int line_height = impl_->font
+            ? impl_->font->ascent + impl_->font->descent + 6
+            : 16;
+
+        const int status_height = line_height + 8;
+        const int list_bottom = height - status_height - top;
+
+        auto draw_status_bar = [&]()
+        {
+            const int separator_y = height - status_height;
+            XSetForeground(impl_->display, impl_->gc,
+                           WhitePixel(impl_->display, impl_->screen));
+            XDrawLine(impl_->display, impl_->window, impl_->gc,
+                      left, separator_y, width - left, separator_y);
+
+            const int baseline = separator_y + 4
+                + (impl_->font ? impl_->font->ascent : line_height - 4);
+            XDrawString(impl_->display, impl_->window, impl_->gc,
+                        left, baseline, impl_->modeLabel.c_str(),
+                        static_cast<int>(impl_->modeLabel.size()));
+        };
+
+        if (impl_->listRows.empty())
+        {
+            const char* text = "No clips saved.";
+            XDrawString(impl_->display, impl_->window, impl_->gc,
+                        left, top + line_height, text, 15);
+            draw_status_bar();
+            return;
+        }
+
+        const int visible_rows = std::max(
+            1, (list_bottom - top) / line_height);
+
+        if (static_cast<int>(impl_->listSelected) < impl_->listOffset)
+        {
+            impl_->listOffset = static_cast<int>(impl_->listSelected);
+        }
+        else if (static_cast<int>(impl_->listSelected)
+                 >= impl_->listOffset + visible_rows)
+        {
+            impl_->listOffset = static_cast<int>(impl_->listSelected)
+                              - visible_rows + 1;
+        }
+
+        const int max_offset = std::max(
+            0, static_cast<int>(impl_->listRows.size()) - visible_rows);
+        impl_->listOffset = std::clamp(impl_->listOffset, 0, max_offset);
+
+        const int max_text_width = std::max(1, width - left * 2);
+
+        for (int row = 0; row < visible_rows; ++row)
+        {
+            const int index = impl_->listOffset + row;
+            if (index >= static_cast<int>(impl_->listRows.size())) break;
+
+            std::string text = impl_->listRows[static_cast<std::size_t>(index)];
+            const int baseline = top + row * line_height
+                + (impl_->font ? impl_->font->ascent : line_height - 4);
+
+            if (impl_->font)
+            {
+                while (!text.empty()
+                       && XTextWidth(impl_->font, text.c_str(),
+                                     static_cast<int>(text.size())) > max_text_width)
+                {
+                    text.pop_back();
+                }
+
+                if (text.size() < impl_->listRows[static_cast<std::size_t>(index)].size())
+                {
+                    if (text.size() >= 3)
+                    {
+                        text.resize(text.size() - 3);
+                        text += "...";
+                    }
+                    else
+                    {
+                        text += ".";
+                    }
+                }
+            }
+
+            if (index == static_cast<int>(impl_->listSelected))
+            {
+                XSetForeground(impl_->display, impl_->gc,
+                               WhitePixel(impl_->display, impl_->screen));
+                const int highlight_top = baseline
+                    - (impl_->font ? impl_->font->ascent : line_height - 4) - 3;
+                XFillRectangle(impl_->display, impl_->window, impl_->gc,
+                               left - 4, highlight_top,
+                               width - left * 2 + 8, line_height);
+                XSetForeground(impl_->display, impl_->gc,
+                               BlackPixel(impl_->display, impl_->screen));
+            }
+            else
+            {
+                XSetForeground(impl_->display, impl_->gc,
+                               WhitePixel(impl_->display, impl_->screen));
+            }
+
+            XDrawString(impl_->display, impl_->window, impl_->gc,
+                        left, baseline, text.c_str(),
+                        static_cast<int>(text.size()));
+        }
+
+        draw_status_bar();
+    }
+//!
+
+/*!m
     Show Method
 */
     void WindowManager::show()
@@ -316,9 +521,23 @@ namespace
         while (running_)
         {
             XNextEvent(impl_->display, &ev);
-        
+
+            if (ev.type == Expose)
+            {
+                drawList();
+                XFlush(impl_->display);
+                continue;
+            }
+
+            if (ev.type == ConfigureNotify)
+            {
+                drawList();
+                XFlush(impl_->display);
+                continue;
+            }
+
             if (ev.type != KeyPress) continue;
-        
+
             const unsigned int state =
                 ev.xkey.state & (ShiftMask | ControlMask | Mod1Mask | Mod4Mask);
         

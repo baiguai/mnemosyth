@@ -14,6 +14,11 @@ class WindowManager;
 //<<
 //!
 
+namespace mnemosyth::clips
+{
+    class ClipStore;
+}
+
 namespace mnemosyth::operations
 {
     /*!
@@ -25,7 +30,8 @@ namespace mnemosyth::operations
     using Operation = std::function<void()>;
     using OperationMap = std::map<std::string, Operation>;
 
-    void RegisterOperations(OperationMap& operations, WindowManager& window);
+    void RegisterOperations(OperationMap& operations, WindowManager& window,
+                            clips::ClipStore& clips);
     //<<
     //!
 }

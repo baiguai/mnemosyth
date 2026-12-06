@@ -1006,6 +1006,179 @@
     "content": "",
     "children": [
       {
+        "id": "f1622e66",
+        "title": "app",
+        "content": "",
+        "children": [
+          {
+            "id": "3210725c",
+            "title": "app_state.hpp",
+            "content": "",
+            "children": [
+              {
+                "id": "215ba4e7",
+                "title": "App State Struct",
+                "content": "App State Struct\n\n--------------------------------------------------------------------------------\n\nstruct AppState\n{\n    mnemosyth::mode::Mode mode { mnemosyth::mode::Mode::Normal };\n};",
+                "children": [],
+                "expanded": false
+              }
+            ],
+            "expanded": false
+          }
+        ],
+        "expanded": false
+      },
+      {
+        "id": "4b908ff3",
+        "title": "clip",
+        "content": "",
+        "children": [
+          {
+            "id": "944cde38",
+            "title": "clip_store.cpp",
+            "content": "",
+            "children": [
+              {
+                "id": "94c0ab7c",
+                "title": "Add Clip",
+                "content": "Add Clip\n\nSignature: bool ClipStore::Add(std::string text, std::string& error)\nMethod: Add\nReturns: bool ClipStore\nParameters:\n    text  std::string\n    error std::string&\nCalls:\n    [RandomBytes]_Generate Random Bytes_\n    [Save]_Save Encrypted Vault_\nCalled By: (none found)",
+                "children": [],
+                "expanded": false
+              },
+              {
+                "id": "c738dce4",
+                "title": "Append Magic Marker",
+                "content": "Append Magic Marker\n\nSignature: void AppendMagic(std::vector<unsigned char>& data, std::string_view magic)\nMethod: AppendMagic\nReturns: void\nParameters:\n    data  std::vector<unsigned char>&\n    magic std::string_view\nCalls: (none found)\nCalled By:\n    [Save]_Save Encrypted Vault_",
+                "children": [],
+                "expanded": false
+              },
+              {
+                "id": "7d89908e",
+                "title": "Append Unsigned Integer",
+                "content": "Append Unsigned Integer\n\nSignature: void AppendU32(std::vector<unsigned char>& data, std::uint32_t value)\nMethod: AppendU32\nReturns: void\nParameters:\n    data  std::vector<unsigned char>&\n    value std::uint32_t\nCalls: (none found)\nCalled By:\n    [Save]_Save Encrypted Vault_",
+                "children": [],
+                "expanded": false
+              },
+              {
+                "id": "20f2682e",
+                "title": "Append Unsigned Long Integer",
+                "content": "Append Unsigned Long Integer\n\nSignature: void AppendU64(std::vector<unsigned char>& data, std::uint64_t value)\nMethod: AppendU64\nReturns: void\nParameters:\n    data  std::vector<unsigned char>&\n    value std::uint64_t\nCalls: (none found)\nCalled By:\n    [Save]_Save Encrypted Vault_",
+                "children": [],
+                "expanded": false
+              },
+              {
+                "id": "40c3817a",
+                "title": "Build Display Rows",
+                "content": "Build Display Rows\n\nSignature: std::vector<std::string> ClipStore::DisplayRows() const\nMethod: DisplayRows\nReturns: std::vector<std::string> ClipStore\nQualifiers: const\nCalls: (none found)\nCalled By:\n    [main]_Main Method_\n    [RegisterOperations]_Register Operations_",
+                "children": [],
+                "expanded": false
+              },
+              {
+                "id": "40667505",
+                "title": "Clip Store Constructor",
+                "content": "Clip Store Constructor\n\nSignature: ClipStore::ClipStore(std::filesystem::path clips_dir) : clips_dir_(std::move(clips_dir))\nConstructor: ClipStore\nParameters:\n    clips_dir std::filesystem::path\nInitializers:\n    clips_dir_ std::move(clips_dir)\nCalls: (none found)\nCalled By:\n    [~ClipStore]_Clip Store Destructor_\n    [main]_Main Method_",
+                "children": [],
+                "expanded": false
+              },
+              {
+                "id": "e90af7e7",
+                "title": "Clip Store Destructor",
+                "content": "Clip Store Destructor\n\nSignature: ClipStore::~ClipStore()\nMethod: ~ClipStore\nReturns: ClipStore\nCalls:\n    [ClearKey]_Clear Key Material_\nCalled By: (none found)",
+                "children": [],
+                "expanded": false
+              },
+              {
+                "id": "37dc1d4b",
+                "title": "Load Encrypted Vault",
+                "content": "Load Encrypted Vault\n\nSignature: bool ClipStore::LoadVault(std::string& error)\nMethod: LoadVault\nReturns: bool ClipStore\nParameters:\n    error std::string&\nCalls:\n    [Decrypt]_Decrypt Sealed Text_\n    [ReadFile]_Read Binary File_\n    [ReadMagic]_Read Magic Marker_\n    [ReadText]_Read Text Bytes_\n    [ReadU32]_Read Unsigned Integer_\n    [ReadU64]_Read Unsigned Long Integer_\nCalled By:\n    [Open]_Open Encrypted Clip Store_",
+                "children": [],
+                "expanded": false
+              },
+              {
+                "id": "543fea60",
+                "title": "Open Encrypted Clip Store",
+                "content": "Open Encrypted Clip Store\n\nSignature: bool ClipStore::Open(std::string& error)\nMethod: Open\nReturns: bool ClipStore\nParameters:\n    error std::string&\nCalls:\n    [Initialize]_Initialize Crypto Library_\n    [LoadVault]_Load Encrypted Vault_\n    [LoadOrCreateKey]_Load Or Create Key_\n    [Save]_Save Encrypted Vault_\nCalled By:\n    [main]_Main Method_",
+                "children": [],
+                "expanded": false
+              },
+              {
+                "id": "c74d9db0",
+                "title": "Read Magic Marker",
+                "content": "Read Magic Marker\n\nSignature: bool ReadMagic(const std::vector<unsigned char>& data, std::size_t& position, std::string_view magic)\nMethod: ReadMagic\nReturns: bool\nParameters:\n    data     const std::vector<unsigned char>&\n    position std::size_t&\n    magic    std::string_view\nCalls: (none found)\nCalled By:\n    [LoadVault]_Load Encrypted Vault_",
+                "children": [],
+                "expanded": false
+              },
+              {
+                "id": "2051eff5",
+                "title": "Read Text Bytes",
+                "content": "Read Text Bytes\n\nSignature: bool ReadText(const std::vector<unsigned char>& data, std::size_t& position, std::uint32_t length, std::string& text)\nMethod: ReadText\nReturns: bool\nParameters:\n    data     const std::vector<unsigned char>&\n    position std::size_t&\n    length   std::uint32_t\n    text     std::string&\nCalls: (none found)\nCalled By:\n    [LoadVault]_Load Encrypted Vault_",
+                "children": [],
+                "expanded": false
+              },
+              {
+                "id": "4e6c7673",
+                "title": "Read Unsigned Integer",
+                "content": "Read Unsigned Integer\n\nSignature: bool ReadU32(const std::vector<unsigned char>& data, std::size_t& position, std::uint32_t& value)\nMethod: ReadU32\nReturns: bool\nParameters:\n    data     const std::vector<unsigned char>&\n    position std::size_t&\n    value    std::uint32_t&\nCalls: (none found)\nCalled By:\n    [LoadVault]_Load Encrypted Vault_",
+                "children": [],
+                "expanded": false
+              },
+              {
+                "id": "f2a458b9",
+                "title": "Read Unsigned Long Integer",
+                "content": "Read Unsigned Long Integer\n\nSignature: bool ReadU64(const std::vector<unsigned char>& data, std::size_t& position, std::uint64_t& value)\nMethod: ReadU64\nReturns: bool\nParameters:\n    data     const std::vector<unsigned char>&\n    position std::size_t&\n    value    std::uint64_t&\nCalls: (none found)\nCalled By:\n    [LoadVault]_Load Encrypted Vault_",
+                "children": [],
+                "expanded": false
+              },
+              {
+                "id": "358f90db",
+                "title": "Save Encrypted Vault",
+                "content": "Save Encrypted Vault\n\nSignature: bool ClipStore::Save(std::string& error)\nMethod: Save\nReturns: bool ClipStore\nParameters:\n    error std::string&\nCalls:\n    [AppendMagic]_Append Magic Marker_\n    [AppendU32]_Append Unsigned Integer_\n    [AppendU64]_Append Unsigned Long Integer_\n    [Encrypt]_Encrypt Plain Text_\n    [WriteFileAtomic]_Write Binary File Atomically_\nCalled By:\n    [Add]_Add Clip_\n    [Open]_Open Encrypted Clip Store_",
+                "children": [],
+                "expanded": false
+              },
+              {
+                "id": "e565483e",
+                "title": "Select Next Clip",
+                "content": "Select Next Clip\n\nSignature: void ClipStore::SelectNext()\nMethod: SelectNext\nReturns: void ClipStore\nCalls: (none found)\nCalled By:\n    [RegisterOperations]_Register Operations_",
+                "children": [],
+                "expanded": false
+              },
+              {
+                "id": "d224749f",
+                "title": "Select Previous Clip",
+                "content": "Select Previous Clip\n\nSignature: void ClipStore::SelectPrevious()\nMethod: SelectPrevious\nReturns: void ClipStore\nCalls: (none found)\nCalled By:\n    [RegisterOperations]_Register Operations_",
+                "children": [],
+                "expanded": false
+              }
+            ],
+            "expanded": false
+          },
+          {
+            "id": "f40b1734",
+            "title": "clip_store.hpp",
+            "content": "",
+            "children": [
+              {
+                "id": "1c6dd031",
+                "title": "Clip Struct",
+                "content": "Clip Struct\n\n--------------------------------------------------------------------------------\n\nstruct Clip\n{\n    std::array<unsigned char, 16> id { };\n    std::string text;\n    std::int64_t created_at { 0 };\n    bool pinned { false };\n};",
+                "children": [],
+                "expanded": false
+              },
+              {
+                "id": "18e37e1f",
+                "title": "Encrypted Clip Store",
+                "content": "Encrypted Clip Store\n\n--------------------------------------------------------------------------------\n\nexplicit ClipStore(std::filesystem::path clips_dir);\n~ClipStore();\n\nClipStore(const ClipStore&) = delete;\nClipStore& operator=(const ClipStore&) = delete;\n\nbool Open(std::string& error);\nbool Save(std::string& error);\nbool Add(std::string text, std::string& error);\n\nconst std::vector<Clip>& Items() const { return clips_; }\nstd::vector<std::string> DisplayRows() const;\nstd::size_t Selected() const { return selected_; }\n\nvoid SelectNext();\nvoid SelectPrevious();\n\nbool LoadVault(std::string& error);\n\nstd::filesystem::path clips_dir_;\nstd::filesystem::path key_path_;\nstd::filesystem::path vault_path_;\n\nmnemosyth::crypto::Key key_ { };\nbool key_loaded_ { false };\n\nstd::vector<Clip> clips_;\nstd::size_t selected_ { 0 };",
+                "children": [],
+                "expanded": false
+              }
+            ],
+            "expanded": false
+          }
+        ],
+        "expanded": false
+      },
+      {
         "id": "a83cd58c",
         "title": "config",
         "content": "",
@@ -1064,6 +1237,107 @@
                 "id": "4b7ae032",
                 "title": "LoadKeyBindings Forward Declaration",
                 "content": "LoadKeyBindings Forward Declaration\n\n--------------------------------------------------------------------------------\n\nbool LoadKeybindings(const std::string& path, const std::set<std::string>& operations, std::vector<Keybinding>& bindings);",
+                "children": [],
+                "expanded": false
+              }
+            ],
+            "expanded": false
+          }
+        ],
+        "expanded": false
+      },
+      {
+        "id": "f45316a7",
+        "title": "crypto",
+        "content": "",
+        "children": [
+          {
+            "id": "5eb6b294",
+            "title": "secret_box.cpp",
+            "content": "",
+            "children": [
+              {
+                "id": "d3bdb7a6",
+                "title": "Clear Key Material",
+                "content": "Clear Key Material\n\nSignature: void ClearKey(Key& key)\nMethod: ClearKey\nReturns: void\nParameters:\n    key Key&\nCalls: (none found)\nCalled By:\n    [~ClipStore]_Clip Store Destructor_",
+                "children": [],
+                "expanded": false
+              },
+              {
+                "id": "d11f1754",
+                "title": "Decrypt Sealed Text",
+                "content": "Decrypt Sealed Text\n\nSignature: bool Decrypt(const Key& key, const std::vector<unsigned char>& sealed, std::vector<unsigned char>& plain, std::string& error)\nMethod: Decrypt\nReturns: bool\nParameters:\n    key    const Key&\n    sealed const std::vector<unsigned char>&\n    plain  std::vector<unsigned char>&\n    error  std::string&\nCalls: (none found)\nCalled By:\n    [LoadVault]_Load Encrypted Vault_",
+                "children": [],
+                "expanded": false
+              },
+              {
+                "id": "3fc2922b",
+                "title": "Encrypt Plain Text",
+                "content": "Encrypt Plain Text\n\nSignature: bool Encrypt(const Key& key, const std::vector<unsigned char>& plain, std::vector<unsigned char>& sealed, std::string& error)\nMethod: Encrypt\nReturns: bool\nParameters:\n    key    const Key&\n    plain  const std::vector<unsigned char>&\n    sealed std::vector<unsigned char>&\n    error  std::string&\nCalls: (none found)\nCalled By:\n    [Save]_Save Encrypted Vault_",
+                "children": [],
+                "expanded": false
+              },
+              {
+                "id": "01aa7e1b",
+                "title": "Generate Random Bytes",
+                "content": "Generate Random Bytes\n\nSignature: void RandomBytes(void* data, std::size_t size)\nMethod: RandomBytes\nReturns: void\nParameters:\n    data void*\n    size std::size_t\nCalls: (none found)\nCalled By:\n    [Add]_Add Clip_\n    [LoadOrCreateKey]_Load Or Create Key_",
+                "children": [],
+                "expanded": false
+              },
+              {
+                "id": "28a5f30a",
+                "title": "Initialize Crypto Library",
+                "content": "Initialize Crypto Library\n\nSignature: bool Initialize(std::string& error)\nMethod: Initialize\nReturns: bool\nParameters:\n    error std::string&\nCalls: (none found)\nCalled By:\n    [Open]_Open Encrypted Clip Store_",
+                "children": [],
+                "expanded": false
+              },
+              {
+                "id": "c08a77e1",
+                "title": "Load Or Create Key",
+                "content": "Load Or Create Key\n\nSignature: bool LoadOrCreateKey(const std::filesystem::path& path, Key& key, std::string& error)\nMethod: LoadOrCreateKey\nReturns: bool\nParameters:\n    path  const std::filesystem::path&\n    key   Key&\n    error std::string&\nCalls:\n    [RandomBytes]_Generate Random Bytes_\n    [ReadFile]_Read Binary File_\n    [WriteFileAtomic]_Write Binary File Atomically_\nCalled By:\n    [Open]_Open Encrypted Clip Store_",
+                "children": [],
+                "expanded": false
+              },
+              {
+                "id": "b5fe4767",
+                "title": "Read Binary File",
+                "content": "Read Binary File\n\nSignature: bool ReadFile(const std::filesystem::path& path, std::vector<unsigned char>& data, std::string& error)\nMethod: ReadFile\nReturns: bool\nParameters:\n    path  const std::filesystem::path&\n    data  std::vector<unsigned char>&\n    error std::string&\nCalls: (none found)\nCalled By:\n    [LoadVault]_Load Encrypted Vault_\n    [LoadOrCreateKey]_Load Or Create Key_",
+                "children": [],
+                "expanded": false
+              },
+              {
+                "id": "86b339ed",
+                "title": "Set Owner Only Permissions",
+                "content": "Set Owner Only Permissions\n\nSignature: void SetOwnerOnly(const std::filesystem::path& path)\nMethod: SetOwnerOnly\nReturns: void\nParameters:\n    path const std::filesystem::path&\nCalls: (none found)\nCalled By:\n    [WriteFileAtomic]_Write Binary File Atomically_",
+                "children": [],
+                "expanded": false
+              },
+              {
+                "id": "1eb946b7",
+                "title": "Write Binary File Atomically",
+                "content": "Write Binary File Atomically\n\nSignature: bool WriteFileAtomic(const std::filesystem::path& path, const std::vector<unsigned char>& data, std::string& error)\nMethod: WriteFileAtomic\nReturns: bool\nParameters:\n    path  const std::filesystem::path&\n    data  const std::vector<unsigned char>&\n    error std::string&\nCalls:\n    [SetOwnerOnly]_Set Owner Only Permissions_\nCalled By:\n    [LoadOrCreateKey]_Load Or Create Key_\n    [Save]_Save Encrypted Vault_",
+                "children": [],
+                "expanded": false
+              }
+            ],
+            "expanded": false
+          },
+          {
+            "id": "c8820afa",
+            "title": "secret_box.hpp",
+            "content": "",
+            "children": [
+              {
+                "id": "0808edd0",
+                "title": "Secret Box Key",
+                "content": "Secret Box Key\n\n--------------------------------------------------------------------------------\n\nusing Key = std::array<unsigned char, 32>;",
+                "children": [],
+                "expanded": false
+              },
+              {
+                "id": "0dc5d227",
+                "title": "Secret Box Operations",
+                "content": "Secret Box Operations\n\n--------------------------------------------------------------------------------\n\nbool Initialize(std::string& error);\nbool LoadOrCreateKey(const std::filesystem::path& path, Key& key, std::string& error);\nbool Encrypt(const Key& key, const std::vector<unsigned char>& plain,\n             std::vector<unsigned char>& sealed, std::string& error);\nbool Decrypt(const Key& key, const std::vector<unsigned char>& sealed,\n             std::vector<unsigned char>& plain, std::string& error);\nvoid RandomBytes(void* data, std::size_t size);\nvoid ClearKey(Key& key);\n\nbool ReadFile(const std::filesystem::path& path,\n              std::vector<unsigned char>& data, std::string& error);\nbool WriteFileAtomic(const std::filesystem::path& path,\n                     const std::vector<unsigned char>& data,\n                     std::string& error);",
                 "children": [],
                 "expanded": false
               }
@@ -1221,8 +1495,38 @@
           {
             "id": "fb8beac6",
             "title": "Main Method",
-            "content": "Main Method\n\nSignature: int main(int argc, char* argv[])\nMethod: main\nReturns: int\nParameters:\n    argc int\nCalls:\n    [ConfigPath]_Config Path Method_\n    [create]_Create Method_\n    [destroy]_Destroy Method_\n    [LoadKeybindings]_Load Key Bindings Method_\n    [registerGlobalHotkeys]_Register Global Hotkeys_\n    [RegisterOperations]_Register Operations_\n    [show]_Show Method_\n    [run]_WindowManager Run Method_\nCalled By: (none found)",
+            "content": "Main Method\n\nSignature: int main(int argc, char* argv[])\nMethod: main\nReturns: int\nParameters:\n    argc int\nCalls:\n    [DisplayRows]_Build Display Rows_\n    [ClipStore]_Clip Store Constructor_\n    [ConfigPath]_Config Path Method_\n    [create]_Create Method_\n    [destroy]_Destroy Method_\n    [LoadKeybindings]_Load Key Bindings Method_\n    [ModeName]_Mode Name_\n    [Open]_Open Encrypted Clip Store_\n    [registerGlobalHotkeys]_Register Global Hotkeys_\n    [RegisterOperations]_Register Operations_\n    [setList]_Set List Content_\n    [setMode]_Set Mode_\n    [show]_Show Method_\n    [run]_WindowManager Run Method_\nCalled By: (none found)",
             "children": [],
+            "expanded": false
+          }
+        ],
+        "expanded": false
+      },
+      {
+        "id": "0a5142ca",
+        "title": "mode",
+        "content": "",
+        "children": [
+          {
+            "id": "c801452d",
+            "title": "mode.hpp",
+            "content": "",
+            "children": [
+              {
+                "id": "cfe1134b",
+                "title": "Mode Enum",
+                "content": "Mode Enum\n\n--------------------------------------------------------------------------------\n\nenum class Mode\n{\n    Normal,\n    Insert,\n    Marks,\n    Pinned,\n    Config,\n    Help\n};",
+                "children": [],
+                "expanded": false
+              },
+              {
+                "id": "f417d790",
+                "title": "Mode Name",
+                "content": "Mode Name\n\nSignature: inline std::string ModeName(Mode mode)\nMethod: ModeName\nReturns: inline std::string\nParameters:\n    mode Mode\nCalls: (none found)\nCalled By:\n    [main]_Main Method_",
+                "children": [],
+                "expanded": false
+              }
+            ],
             "expanded": false
           }
         ],
@@ -1241,7 +1545,7 @@
               {
                 "id": "9d25b7b3",
                 "title": "Register Operations",
-                "content": "Register Operations\n\nSignature: void RegisterOperations(OperationMap& operations, WindowManager& window)\nMethod: RegisterOperations\nReturns: void\nParameters:\n    operations OperationMap&\n    window     WindowManager&\nCalls:\n    [show]_Show Method_\n    [hide]_WindowManager Hide Method_\nCalled By:\n    [main]_Main Method_\n\n--------------------------------------------------------------------------------\n\nExamples:\n\noperations[\"quit\"] = [&window] { window.stop(); };\noperations[\"hide\"] = [&window] { window.hide(); };\noperations[\"show\"] = [&window] { window.show(); };",
+                "content": "Register Operations\n\nSignature: void RegisterOperations(OperationMap& operations, WindowManager& window, clips::ClipStore& clips)\nMethod: RegisterOperations\nReturns: void\nParameters:\n    operations OperationMap&\n    window     WindowManager&\n    clips      clips::ClipStore&\nCalls:\n    [DisplayRows]_Build Display Rows_\n    [SelectNext]_Select Next Clip_\n    [SelectPrevious]_Select Previous Clip_\n    [setList]_Set List Content_\n    [show]_Show Method_\n    [hide]_WindowManager Hide Method_\nCalled By:\n    [main]_Main Method_\n\n--------------------------------------------------------------------------------\n\nWindow operations control visibility and lifetime. Clip operations\nupdate the selected row and push the new display rows back into the\nwindow.\n\noperations[\"quit\"] = [&window] { window.stop(); };\noperations[\"hide\"] = [&window] { window.hide(); };\noperations[\"show\"] = [&window] { window.show(); };\n\noperations[\"select_next\"] = [&window, &clips]\n{\n    clips.SelectNext();\n    window.setList(clips.DisplayRows(), clips.Selected());\n};\n\noperations[\"select_prev\"] = [&window, &clips]\n{\n    clips.SelectPrevious();\n    window.setList(clips.DisplayRows(), clips.Selected());\n};",
                 "children": [],
                 "expanded": false
               }
@@ -1256,7 +1560,7 @@
               {
                 "id": "4da93d18",
                 "title": "Operations Forward Declarations",
-                "content": "Operations Forward Declarations\n\n--------------------------------------------------------------------------------\n\nusing Operation = std::function<void()>;\nusing OperationMap = std::map<std::string, Operation>;\n\nvoid RegisterOperations(OperationMap& operations, WindowManager& window);",
+                "content": "Operations Forward Declarations\n\n--------------------------------------------------------------------------------\n\nusing Operation = std::function<void()>;\nusing OperationMap = std::map<std::string, Operation>;\n\nvoid RegisterOperations(OperationMap& operations, WindowManager& window,\n                        clips::ClipStore& clips);",
                 "children": [],
                 "expanded": false
               },
@@ -1291,14 +1595,14 @@
                   {
                     "id": "bad5eb5c",
                     "title": "Private Members",
-                    "content": "Private Members\n\nstruct Impl;\nstd::unique_ptr<Impl> impl_;\nbool visible_ { false };\nbool running_ { false };\n\nKeyHandler key_handler_;",
+                    "content": "Private Members\n\nstruct Impl;\nstd::unique_ptr<Impl> impl_;\nbool visible_ { false };\nbool running_ { false };\n\nKeyHandler key_handler_;\n\nvoid drawList();",
                     "children": [],
                     "expanded": false
                   },
                   {
                     "id": "20bcab6b",
                     "title": "Public Members",
-                    "content": "Public Members\n\nWindowManager();\n~WindowManager();\n\nWindowManager(const WindowManager&) = delete;\nWindowManager& operator=(const WindowManager&) = delete;\n\nusing KeyHandler = std::function<void(const std::string&)>;\nvoid registerGlobalHotkeys(const std::vector<std::string>& combos);\nvoid setKeyHandler(KeyHandler handler) { key_handler_ = std::move(handler); }\nvoid stop() { running_ = false; }\n\nbool create (int width = 800, int height = 600, const char* title = \"Mnemosyth\");\nvoid show();\nvoid hide();\nvoid toggle() { if (visible_) hide(); else show(); }\nvoid run();\nvoid destroy();\n\nbool isVisible() const { return visible_; }\nbool isRunning() const { return running_; }",
+                    "content": "Public Members\n\nWindowManager();\n~WindowManager();\n\nWindowManager(const WindowManager&) = delete;\nWindowManager& operator=(const WindowManager&) = delete;\n\nusing KeyHandler = std::function<void(const std::string&)>;\nvoid registerGlobalHotkeys(const std::vector<std::string>& combos);\nvoid setKeyHandler(KeyHandler handler) { key_handler_ = std::move(handler); }\nvoid stop() { running_ = false; }\n\nvoid setMode(const std::string& mode);\nvoid setList(std::vector<std::string> rows, std::size_t selected);\nvoid refresh();\n\nbool create (int width = 800, int height = 600, const char* title = \"Mnemosyth\");\nvoid show();\nvoid hide();\nvoid toggle() { if (visible_) hide(); else show(); }\nvoid run();\nvoid destroy();\n\nbool isVisible() const { return visible_; }\nbool isRunning() const { return running_; }",
                     "children": [],
                     "expanded": false
                   }
@@ -1342,9 +1646,23 @@
                 "expanded": false
               },
               {
+                "id": "cb198174",
+                "title": "Draw Clip List",
+                "content": "Draw Clip List\n\nDraws the scrollable clip rows and the bottom mode status bar.\n\nSignature: void WindowManager::drawList()\nMethod: drawList\nReturns: void WindowManager\nCalls: (none found)\nCalled By:\n    [refresh]_Refresh Window_\n    [run]_WindowManager Run Method_",
+                "children": [],
+                "expanded": false
+              },
+              {
                 "id": "94a2a4d6",
                 "title": "Key Sym From Name",
                 "content": "Key Sym From Name\n\nSignature: KeySym KeySymFromName(const std::string& key)\nMethod: KeySymFromName\nReturns: KeySym\nParameters:\n    key const std::string&\nCalls: (none found)\nCalled By:\n    [registerGlobalHotkeys]_Register Global Hotkeys_",
+                "children": [],
+                "expanded": false
+              },
+              {
+                "id": "cf01649a",
+                "title": "Refresh Window",
+                "content": "Refresh Window\n\nSignature: void WindowManager::refresh()\nMethod: refresh\nReturns: void WindowManager\nCalls:\n    [drawList]_Draw Clip List_\nCalled By:\n    [setList]_Set List Content_\n    [setMode]_Set Mode_",
                 "children": [],
                 "expanded": false
               },
@@ -1357,6 +1675,20 @@
               },
               {
                 "id": "a9aef852",
+                "title": "Set List Content",
+                "content": "Set List Content\n\nSignature: void WindowManager::setList(std::vector<std::string> rows, std::size_t selected)\nMethod: setList\nReturns: void WindowManager\nParameters:\n    rows     std::vector<std::string>\n    selected std::size_t\nCalls:\n    [refresh]_Refresh Window_\nCalled By:\n    [main]_Main Method_\n    [RegisterOperations]_Register Operations_",
+                "children": [],
+                "expanded": false
+              },
+              {
+                "id": "90cec71e",
+                "title": "Set Mode",
+                "content": "Set Mode\n\nUpdates the mode label shown in the bottom status bar.\n\nSignature: void WindowManager::setMode(const std::string& mode)\nMethod: setMode\nReturns: void WindowManager\nParameters:\n    mode const std::string&\nCalls:\n    [refresh]_Refresh Window_\nCalled By:\n    [main]_Main Method_",
+                "children": [],
+                "expanded": false
+              },
+              {
+                "id": "ad950026",
                 "title": "Show Method",
                 "content": "Show Method\n\nSignature: void WindowManager::show()\nMethod: show\nReturns: void WindowManager\nCalls: (none found)\nCalled By:\n    [main]_Main Method_\n    [RegisterOperations]_Register Operations_",
                 "children": [],
@@ -1385,7 +1717,7 @@
                 "expanded": false
               },
               {
-                "id": "cf01649a",
+                "id": "9c62aa59",
                 "title": "WindowManager Hide Method",
                 "content": "WindowManager Hide Method\n\nSignature: void WindowManager::hide()\nMethod: hide\nReturns: void WindowManager\nCalls: (none found)\nCalled By:\n    [RegisterOperations]_Register Operations_",
                 "children": [],
@@ -1394,14 +1726,14 @@
               {
                 "id": "ccb9e61b",
                 "title": "WindowManager Impl Struct",
-                "content": "WindowManager Impl Struct\n\nstruct WindowManager::Impl\n{\n    Display* display { nullptr };\n    ::Window window { 0 };\n    ::Window root { 0 };\n    GC gc { nullptr };\n    int screen { 0 };\n\n    struct HotkeyGrab\n    {\n        KeyCode code { 0 };\n        unsigned int modifiers { 0 };\n        std::string token;\n    };\n    std::vector<HotkeyGrab> hotkeyGrabs;\n};",
+                "content": "WindowManager Impl Struct\n\nstruct WindowManager::Impl\n{\n    Display* display { nullptr };\n    ::Window window { 0 };\n    ::Window root { 0 };\n    GC gc { nullptr };\n    XFontStruct* font { nullptr };\n    int screen { 0 };\n\n    std::vector<std::string> listRows;\n    std::size_t listSelected { 0 };\n    int listOffset { 0 };\n    std::string modeLabel { \"NORMAL\" };\n\n    struct HotkeyGrab\n    {\n        KeyCode code { 0 };\n        unsigned int modifiers { 0 };\n        std::string token;\n    };\n    std::vector<HotkeyGrab> hotkeyGrabs;\n};",
                 "children": [],
                 "expanded": false
               },
               {
-                "id": "90cec71e",
+                "id": "bcb32ae2",
                 "title": "WindowManager Run Method",
-                "content": "WindowManager Run Method\n\nSignature: void WindowManager::run()\nMethod: run\nReturns: void WindowManager\nCalls:\n    [KeyToken]_Key Token Handler_\nCalled By:\n    [main]_Main Method_",
+                "content": "WindowManager Run Method\n\nSignature: void WindowManager::run()\nMethod: run\nReturns: void WindowManager\nCalls:\n    [drawList]_Draw Clip List_\n    [KeyToken]_Key Token Handler_\nCalled By:\n    [main]_Main Method_",
                 "children": [],
                 "expanded": false
               },

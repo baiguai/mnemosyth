@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cstddef>
 #include <iostream>
 #include <memory>
 #include <functional>
@@ -28,6 +29,10 @@ class WindowManager
         void setKeyHandler(KeyHandler handler) { key_handler_ = std::move(handler); }
         void stop() { running_ = false; }
 
+        void setMode(const std::string& mode);
+        void setList(std::vector<std::string> rows, std::size_t selected);
+        void refresh();
+
         bool create (int width = 800, int height = 600, const char* title = "Mnemosyth");
         void show();
         void hide();
@@ -51,6 +56,8 @@ class WindowManager
         bool running_ { false };
 
         KeyHandler key_handler_;
+
+        void drawList();
         //<<
     //!
 };

@@ -8,6 +8,8 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 add_executable(mnemosyth
     src/main.cpp
     src/config/config.cpp
+    src/crypto/secret_box.cpp
+    src/clip/clip_store.cpp
     src/operations/operations.cpp
     src/input/key_combo.cpp
 )
@@ -36,6 +38,17 @@ elseif(WIN32)
     # Windows
     target_sources(mnemosyth PRIVATE src/window/window_win32.cpp )
     target_link_libraries(mnemosyth PRIVATE user32 kernel32 gdi32)
+endif()
+
+# Encrypted clip storage
+find_path(SODIUM_INCLUDE_DIR sodium.h)
+find_library(SODIUM_LIBRARY sodium)
+if(SODIUM_INCLUDE_DIR AND SODIUM_LIBRARY)
+    target_include_directories(mnemosyth PRIVATE ${SODIUM_INCLUDE_DIR})
+    target_link_libraries(mnemosyth PRIVATE ${SODIUM_LIBRARY})
+    target_compile_definitions(mnemosyth PRIVATE MNEMOSYTH_HAVE_SODIUM=1)
+else()
+    message(WARNING "libsodium not found; encrypted clip storage will be unavailable")
 endif()
 
 # Compiler-specific options
