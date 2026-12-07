@@ -1,5 +1,7 @@
 #pragma once
 
+#include <cstddef>
+
 #include "../mode/mode.hpp"
 
 namespace mnemosyth::app
@@ -13,6 +15,8 @@ namespace mnemosyth::app
     struct AppState
     {
         mnemosyth::mode::Mode mode { mnemosyth::mode::Mode::Normal };
+        std::size_t viewSelected { 0 };
+        std::size_t viewCount { 0 };
     };
     //<<
     //!

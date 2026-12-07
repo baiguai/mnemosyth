@@ -48,6 +48,7 @@ namespace mnemosyth::clips
 
             const std::vector<Clip>& Items() const { return clips_; }
             std::vector<std::string> DisplayRows() const;
+            std::vector<std::string> PinnedDisplayRows() const;
             std::size_t Selected() const { return selected_; }
 
             void SelectNext();
@@ -57,6 +58,7 @@ namespace mnemosyth::clips
         private:
             //>>
             bool LoadVault(std::string& error);
+            std::vector<std::string> BuildDisplayRows(bool pinnedOnly) const;
 
             std::filesystem::path clips_dir_;
             std::filesystem::path key_path_;

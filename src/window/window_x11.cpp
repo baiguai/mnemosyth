@@ -130,6 +130,8 @@ namespace
         {
             case XK_Escape:
                 return "Esc";
+            case XK_question:
+                return "?";
             default:
                 return nullptr;
         }

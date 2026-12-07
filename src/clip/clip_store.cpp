@@ -398,13 +398,15 @@ namespace mnemosyth::clips
     /*!m
         Build Display Rows
     */
-    std::vector<std::string> ClipStore::DisplayRows() const
+    std::vector<std::string> ClipStore::BuildDisplayRows(bool pinnedOnly) const
     {
         std::vector<std::string> rows;
         rows.reserve(clips_.size());
 
         for (const auto& clip : clips_)
         {
+            if (pinnedOnly && !clip.pinned) continue;
+
             std::string row;
             if (clip.pinned) row += "* ";
 
@@ -435,6 +437,24 @@ namespace mnemosyth::clips
         }
 
         return rows;
+    }
+    //!
+
+    /*!m
+        Display Clip Rows
+    */
+    std::vector<std::string> ClipStore::DisplayRows() const
+    {
+        return BuildDisplayRows(false);
+    }
+    //!
+
+    /*!m
+        Display Pinned Clip Rows
+    */
+    std::vector<std::string> ClipStore::PinnedDisplayRows() const
+    {
+        return BuildDisplayRows(true);
     }
     //!
 
