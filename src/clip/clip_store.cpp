@@ -326,21 +326,68 @@ namespace mnemosyth::clips
 
     /*!m
         Add Clip
+
+        Moves an existing matching clip to the newest position.
     */
     bool ClipStore::Add(std::string text, std::string& error)
     {
+        if (text.empty()) return true;
+
+        const std::size_t previousSelected = selected_;
+        std::size_t duplicateIndex = clips_.size();
+
+        for (std::size_t i = 0; i < clips_.size(); ++i)
+        {
+            if (clips_[i].text == text)
+            {
+                duplicateIndex = i;
+                break;
+            }
+        }
+
+        if (duplicateIndex < clips_.size()
+            && duplicateIndex + 1 == clips_.size())
+        {
+            selected_ = duplicateIndex;
+            return true;
+        }
+
         Clip clip;
-        mnemosyth::crypto::RandomBytes(clip.id.data(), clip.id.size());
+        Clip previousDuplicate;
+        const bool hasDuplicate = duplicateIndex < clips_.size();
+
+        if (hasDuplicate)
+        {
+            previousDuplicate = clips_[duplicateIndex];
+            clip.id = previousDuplicate.id;
+            clip.pinned = previousDuplicate.pinned;
+            clips_.erase(clips_.begin()
+                + static_cast<std::ptrdiff_t>(duplicateIndex));
+        }
+        else
+        {
+            mnemosyth::crypto::RandomBytes(clip.id.data(), clip.id.size());
+        }
+
         clip.text = std::move(text);
         clip.created_at = static_cast<std::int64_t>(std::time(nullptr));
 
-        clips_.push_back(clip);
+        clips_.push_back(std::move(clip));
         selected_ = clips_.size() - 1;
 
         if (!Save(error))
         {
             clips_.pop_back();
-            selected_ = clips_.empty() ? 0 : clips_.size() - 1;
+
+            if (hasDuplicate)
+            {
+                clips_.insert(
+                    clips_.begin()
+                        + static_cast<std::ptrdiff_t>(duplicateIndex),
+                    std::move(previousDuplicate));
+            }
+
+            selected_ = previousSelected;
             return false;
         }
 

@@ -29,7 +29,18 @@ class WindowManager
 
         void registerGlobalHotkeys(const std::vector<std::string>& combos);
         void setKeyHandler(KeyHandler handler) { key_handler_ = std::move(handler); }
-        void setClipboardHandler(ClipboardHandler handler) { clipboard_handler_ = std::move(handler); };
+
+        /*!m
+            Set Clipboard Handler
+
+            ----
+        */
+        void setClipboardHandler(ClipboardHandler handler)
+        {
+            clipboard_handler_ = std::move(handler);
+        }
+        //!
+
         void stop() { running_ = false; }
 
         void setMode(const std::string& mode);

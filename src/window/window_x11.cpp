@@ -13,6 +13,25 @@
 #include "../input/key_combo.hpp"
 
 /*!
+    Clipboard Read Struct
+*/
+//>>
+    constexpr std::size_t MaxClipboardBytes = 1024 * 1024;
+
+    struct ClipboardRead
+    {
+        std::string buffer;
+        Atom target { 0 };
+        bool incr { false };
+        bool tooLarge { false };
+        bool fallbackTried { false };
+        ::Window lastOwner { 0 };
+        Time lastTimestamp { 0 };
+    };
+//<<
+//!
+
+/*!
     WindowManager Impl Struct
 */
 //>>
@@ -33,6 +52,8 @@
         Atom targetsAtom { 0 };
         Atom incrAtom { 0 };
         Atom clipboardPropertyAtom { 0 };
+
+        ClipboardRead clipboardRead;
 
         int xfixesEventBase { -1 };
         bool clipboardMonitoring { false };
@@ -136,6 +157,259 @@ namespace
         return {};
     }
     //!
+
+    /*!m
+        Finish Clipboard
+    */
+    void FinishClipboard(
+        Display* display,
+        ::Window window,
+        Atom property,
+        ClipboardRead& read,
+        const std::function<void(const std::string&)>& handler)
+    {
+        XDeleteProperty(display, window, property);
+
+        if (!read.tooLarge && !read.buffer.empty() && handler)
+        {
+            handler(read.buffer);
+        }
+
+        read.buffer.clear();
+        read.target = 0;
+        read.incr = false;
+        read.tooLarge = false;
+        read.fallbackTried = false;
+    }
+    //!
+
+    /*!m
+        Read Clipboard Property
+    */
+    void ReadClipboardProperty(
+        Display* display,
+        ::Window window,
+        Atom property,
+        Atom utf8Atom,
+        Atom stringAtom,
+        Atom incrAtom,
+        ClipboardRead& read,
+        const std::function<void(const std::string&)>& handler)
+    {
+        Atom actualType = None;
+        int actualFormat = 0;
+        unsigned long itemCount = 0;
+        unsigned long bytesAfter = 0;
+        unsigned char* data = nullptr;
+
+        const Status status = XGetWindowProperty(
+            display,
+            window,
+            property,
+            0,
+            static_cast<long>(MaxClipboardBytes / 4),
+            False,
+            AnyPropertyType,
+            &actualType,
+            &actualFormat,
+            &itemCount,
+            &bytesAfter,
+            &data);
+
+        if (status != Success || actualType == None)
+        {
+            if (data) XFree(data);
+            return;
+        }
+
+        if (actualType == incrAtom)
+        {
+            if (data) XFree(data);
+
+            read.incr = true;
+            read.buffer.clear();
+            read.tooLarge = false;
+
+            XDeleteProperty(display, window, property);
+            return;
+        }
+
+        if (actualType != utf8Atom && actualType != stringAtom)
+        {
+            if (data) XFree(data);
+            XDeleteProperty(display, window, property);
+
+            read.buffer.clear();
+            read.target = 0;
+            read.incr = false;
+            read.fallbackTried = false;
+            return;
+        }
+
+        if (actualFormat != 8)
+        {
+            if (data) XFree(data);
+            XDeleteProperty(display, window, property);
+            return;
+        }
+
+        if (bytesAfter > 0 || itemCount > MaxClipboardBytes)
+        {
+            read.tooLarge = true;
+        }
+        else
+        {
+            read.buffer.assign(
+                reinterpret_cast<const char*>(data),
+                static_cast<std::size_t>(itemCount));
+        }
+
+        if (data) XFree(data);
+
+        FinishClipboard(display, window, property, read, handler);
+    }
+    //!
+
+    /*!m
+        Handle Selection Notify
+    */
+    void HandleSelectionNotify(
+        Display* display,
+        ::Window window,
+        const XSelectionEvent& event,
+        Atom clipboardAtom,
+        Atom utf8Atom,
+        Atom stringAtom,
+        Atom propertyAtom,
+        Atom incrAtom,
+        ClipboardRead& read,
+        const std::function<void(const std::string&)>& handler)
+    {
+        if (event.requestor != window || event.selection != clipboardAtom)
+        {
+            return;
+        }
+
+        if (event.property == None)
+        {
+            if (read.target == utf8Atom && !read.fallbackTried)
+            {
+                read.fallbackTried = true;
+                read.target = stringAtom;
+
+                XConvertSelection(
+                    display,
+                    clipboardAtom,
+                    stringAtom,
+                    propertyAtom,
+                    window,
+                    CurrentTime);
+                XFlush(display);
+            }
+            else
+            {
+                read.target = 0;
+                read.fallbackTried = false;
+            }
+
+            return;
+        }
+
+        if (event.property != propertyAtom) return;
+
+        ReadClipboardProperty(
+            display,
+            window,
+            propertyAtom,
+            utf8Atom,
+            stringAtom,
+            incrAtom,
+            read,
+            handler);
+    }
+    //!
+
+    /*!m
+        Handle Property Notify
+    */
+    void HandlePropertyNotify(
+        Display* display,
+        ::Window window,
+        const XPropertyEvent& event,
+        Atom propertyAtom,
+        ClipboardRead& read,
+        const std::function<void(const std::string&)>& handler)
+    {
+        if (event.window != window || event.atom != propertyAtom) return;
+        if (!read.incr || event.state != PropertyNewValue) return;
+
+        Atom actualType = None;
+        int actualFormat = 0;
+        unsigned long itemCount = 0;
+        unsigned long bytesAfter = 0;
+        unsigned char* data = nullptr;
+
+        const Status status = XGetWindowProperty(
+            display,
+            window,
+            propertyAtom,
+            0,
+            static_cast<long>(MaxClipboardBytes / 4),
+            True,
+            AnyPropertyType,
+            &actualType,
+            &actualFormat,
+            &itemCount,
+            &bytesAfter,
+            &data);
+
+        if (status != Success || actualType == None)
+        {
+            if (data) XFree(data);
+            return;
+        }
+
+        if (actualFormat != 8)
+        {
+            if (data) XFree(data);
+            read.tooLarge = true;
+            return;
+        }
+
+        const std::size_t length = static_cast<std::size_t>(itemCount);
+
+        if (length == 0)
+        {
+            if (data) XFree(data);
+
+            FinishClipboard(
+                display,
+                window,
+                propertyAtom,
+                read,
+                handler);
+            return;
+        }
+
+        if (!read.tooLarge)
+        {
+            if (bytesAfter > 0
+                || read.buffer.size() + length > MaxClipboardBytes)
+            {
+                read.tooLarge = true;
+                read.buffer.clear();
+            }
+            else
+            {
+                read.buffer.append(
+                    reinterpret_cast<const char*>(data),
+                    length);
+            }
+        }
+
+        if (data) XFree(data);
+    }
+    //!
 }
 //!
 
@@ -203,6 +477,7 @@ namespace
         impl_->targetsAtom = 0;
         impl_->incrAtom = 0;
         impl_->clipboardPropertyAtom = 0;
+        impl_->clipboardRead = {};
         impl_->xfixesEventBase = -1;
         impl_->clipboardMonitoring = false;
 
@@ -295,6 +570,7 @@ namespace
                 impl_->window,
                 impl_->clipboardAtom,
                 XFixesSetSelectionOwnerNotifyMask);
+            XFlush(impl_->display);
         }
         else
         {
@@ -593,6 +869,83 @@ namespace
             {
                 drawList();
                 XFlush(impl_->display);
+                continue;
+            }
+
+            if (impl_->xfixesEventBase >= 0
+                && ev.type == impl_->xfixesEventBase + XFixesSelectionNotify)
+            {
+                const auto* notify =
+                    reinterpret_cast<XFixesSelectionNotifyEvent*>(&ev);
+
+                if (!impl_->clipboardMonitoring) continue;
+                if (notify->window != impl_->window) continue;
+                if (notify->selection != impl_->clipboardAtom) continue;
+                if (notify->owner == 0 || notify->owner == impl_->window) continue;
+
+                if (notify->owner == impl_->clipboardRead.lastOwner
+                    && notify->selection_timestamp
+                       == impl_->clipboardRead.lastTimestamp)
+                {
+                    continue;
+                }
+
+                impl_->clipboardRead.lastOwner = notify->owner;
+                impl_->clipboardRead.lastTimestamp = notify->selection_timestamp;
+                impl_->clipboardRead.buffer.clear();
+                impl_->clipboardRead.incr = false;
+                impl_->clipboardRead.tooLarge = false;
+                impl_->clipboardRead.fallbackTried = false;
+                impl_->clipboardRead.target = impl_->utf8Atom;
+
+                XDeleteProperty(
+                    impl_->display,
+                    impl_->window,
+                    impl_->clipboardPropertyAtom);
+
+                const Time time = notify->selection_timestamp
+                    ? notify->selection_timestamp
+                    : CurrentTime;
+
+                XConvertSelection(
+                    impl_->display,
+                    impl_->clipboardAtom,
+                    impl_->utf8Atom,
+                    impl_->clipboardPropertyAtom,
+                    impl_->window,
+                    time);
+
+                XFlush(impl_->display);
+                continue;
+            }
+
+            if (ev.type == SelectionNotify)
+            {
+                HandleSelectionNotify(
+                    impl_->display,
+                    impl_->window,
+                    ev.xselection,
+                    impl_->clipboardAtom,
+                    impl_->utf8Atom,
+                    impl_->stringAtom,
+                    impl_->clipboardPropertyAtom,
+                    impl_->incrAtom,
+                    impl_->clipboardRead,
+                    clipboard_handler_);
+
+                continue;
+            }
+
+            if (ev.type == PropertyNotify)
+            {
+                HandlePropertyNotify(
+                    impl_->display,
+                    impl_->window,
+                    ev.xproperty,
+                    impl_->clipboardPropertyAtom,
+                    impl_->clipboardRead,
+                    clipboard_handler_);
+
                 continue;
             }
 
