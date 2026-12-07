@@ -25,8 +25,11 @@ class WindowManager
         WindowManager& operator=(const WindowManager&) = delete;
 
         using KeyHandler = std::function<void(const std::string&)>;
+        using ClipboardHandler = std::function<void(const std::string&)>;
+
         void registerGlobalHotkeys(const std::vector<std::string>& combos);
         void setKeyHandler(KeyHandler handler) { key_handler_ = std::move(handler); }
+        void setClipboardHandler(ClipboardHandler handler) { clipboard_handler_ = std::move(handler); };
         void stop() { running_ = false; }
 
         void setMode(const std::string& mode);
@@ -56,6 +59,7 @@ class WindowManager
         bool running_ { false };
 
         KeyHandler key_handler_;
+        ClipboardHandler clipboard_handler_;
 
         void drawList();
         //<<

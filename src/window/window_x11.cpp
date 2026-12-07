@@ -7,6 +7,7 @@
 #include <string>
 #include <utility>
 #include <vector>
+#include <X11/extensions/Xfixes.h>
 
 #include "window_manager.hpp"
 #include "../input/key_combo.hpp"
@@ -23,6 +24,19 @@
         GC gc { nullptr };
         XFontStruct* font { nullptr };
         int screen { 0 };
+
+        //| Clipboard Monitoring
+        //>>
+        Atom clipboardAtom { 0 };
+        Atom utf8Atom { 0 };
+        Atom stringAtom { 0 };
+        Atom targetsAtom { 0 };
+        Atom incrAtom { 0 };
+        Atom clipboardPropertyAtom { 0 };
+
+        int xfixesEventBase { -1 };
+        bool clipboardMonitoring { false };
+        //<<
 
         std::vector<std::string> listRows;
         std::size_t listSelected { 0 };
@@ -183,6 +197,15 @@ namespace
             XCloseDisplay(impl_->display);
         }
 
+        impl_->clipboardAtom = 0;
+        impl_->utf8Atom = 0;
+        impl_->stringAtom = 0;
+        impl_->targetsAtom = 0;
+        impl_->incrAtom = 0;
+        impl_->clipboardPropertyAtom = 0;
+        impl_->xfixesEventBase = -1;
+        impl_->clipboardMonitoring = false;
+
         impl_->gc = nullptr;
         impl_->font = nullptr;
         impl_->window = 0;
@@ -217,7 +240,7 @@ namespace
         XSetWindowAttributes attrs{};
         // attrs.override_redirect = true;
         attrs.background_pixel = BlackPixel(impl_->display, impl_->screen);
-        attrs.event_mask = ExposureMask | KeyPressMask | StructureNotifyMask;
+        attrs.event_mask = ExposureMask | KeyPressMask | StructureNotifyMask | PropertyChangeMask;
 
         impl_->window = XCreateWindow(
             impl_->display, impl_->root,
@@ -244,6 +267,43 @@ namespace
         XChangeProperty(impl_->display, impl_->window, wmType, XA_ATOM, 32, PropModeReplace, (unsigned char*)&wmDialog, 1);
 
         XFlush(impl_->display);
+
+        impl_->clipboardAtom = XInternAtom(
+            impl_->display, "CLIPBOARD", False);
+        impl_->utf8Atom = XInternAtom(
+            impl_->display, "UTF8_STRING", False);
+        impl_->stringAtom = XInternAtom(
+            impl_->display, "STRING", False);
+        impl_->targetsAtom = XInternAtom(
+            impl_->display, "TARGETS", False);
+        impl_->incrAtom = XInternAtom(
+            impl_->display, "INCR", False);
+        impl_->clipboardPropertyAtom = XInternAtom(
+            impl_->display, "MNEMOSYTH_CLIPBOARD", False);
+        
+        int xfixesErrorBase = 0;
+        
+        if (XFixesQueryExtension(
+                impl_->display,
+                &impl_->xfixesEventBase,
+                &xfixesErrorBase))
+        {
+            impl_->clipboardMonitoring = true;
+        
+            XFixesSelectSelectionInput(
+                impl_->display,
+                impl_->window,
+                impl_->clipboardAtom,
+                XFixesSetSelectionOwnerNotifyMask);
+        }
+        else
+        {
+            impl_->xfixesEventBase = -1;
+            impl_->clipboardMonitoring = false;
+        
+            std::fprintf(stderr,
+                "Warning: XFixes extension unavailable; clipboard monitoring disabled\n");
+        }
 
         return true;
     }

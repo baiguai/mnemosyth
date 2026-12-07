@@ -103,40 +103,51 @@ int main(int argc, char* argv[])
         }
     }
 
-    window.setKeyHandler(
-        [&window, config_ok, &normal_bindings, &global_bindings, &operations](
-            const std::string& key)
+    window.setKeyHandler([&window, config_ok, &normal_bindings, &global_bindings, &operations](const std::string& key)
+    {
+        if (!config_ok)
         {
-            if (!config_ok)
-            {
-                if (key == "q" || key == "Q") window.stop();
-                return;
-            }
+            if (key == "q" || key == "Q") window.stop();
+            return;
+        }
 
-            // Handle GLOBAL keys
-            const auto global = global_bindings.find(key);
-            if (global != global_bindings.end())
+        // Handle GLOBAL keys
+        const auto global = global_bindings.find(key);
+        if (global != global_bindings.end())
+        {
+            const auto operation = operations.find(global->second);
+            if (operation != operations.end())
             {
-                const auto operation = operations.find(global->second);
-                if (operation != operations.end())
-                {
-                    operation->second();
-                }
-                return;
+                operation->second();
             }
+            return;
+        }
 
-            // Handle NORMAL keys
-            const auto binding = normal_bindings.find(key);
-            if (binding != normal_bindings.end())
+        // Handle NORMAL keys
+        const auto binding = normal_bindings.find(key);
+        if (binding != normal_bindings.end())
+        {
+            const auto operation = operations.find(binding->second);
+            if (operation != operations.end())
             {
-                const auto operation = operations.find(binding->second);
-                if (operation != operations.end())
-                {
-                    operation->second();
-                }
-                return;
+                operation->second();
             }
-        });
+            return;
+        }
+    });
+
+    window.setClipboardHandler([&clips, &window](const std::string& text)
+    {
+        std::string error;
+        if (!clips.Add(text, error))
+        {
+            std::cerr << "Cannot store clipboard text: " << error << "\n";
+            return;
+        }
+
+        window.setList(clips.DisplayRows(), clips.Selected());
+    });
+
 
     if (!window.create(800, 600, "Mnemosyth"))
     {
