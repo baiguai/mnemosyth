@@ -41,6 +41,31 @@ namespace
         return path;
     }
     //!
+
+    /*!m
+        Data Path Method
+
+        Resolves the data directory next to the executable. Falls back to the
+        working directory when the executable path has no parent component.
+    */
+    std::filesystem::path DataPath(int argc, char* argv[])
+    {
+        namespace fs = std::filesystem;
+
+        fs::path path;
+        if (argc > 0 && argv[0])
+        {
+            path = fs::path(argv[0]).parent_path() / "data";
+        }
+
+        if (path.empty())
+        {
+            path = "data";
+        }
+
+        return path;
+    }
+    //!
 }
 //!
 
@@ -54,7 +79,8 @@ int main(int argc, char* argv[])
     WindowManager window;
     mnemosyth::app::AppState state;
 
-    mnemosyth::clips::ClipStore clips("clips");
+    const auto data_path = DataPath(argc, argv);
+    mnemosyth::clips::ClipStore clips(data_path);
     std::string clip_error;
     if (!clips.Open(clip_error))
     {

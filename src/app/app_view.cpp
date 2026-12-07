@@ -122,7 +122,7 @@ namespace mnemosyth::app
         {
             case mode::Mode::Normal:
                 rows = clips.DisplayRows();
-                selected = clips.Selected();
+                selected = clips.DisplaySelected();
                 break;
 
             case mode::Mode::Insert:
@@ -169,7 +169,7 @@ namespace mnemosyth::app
 
         if (state.mode == mode::Mode::Normal)
         {
-            selected = clips.Selected();
+            selected = clips.DisplaySelected();
         }
         else if (state.mode != mode::Mode::Insert)
         {

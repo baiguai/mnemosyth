@@ -50,6 +50,7 @@ namespace mnemosyth::clips
             std::vector<std::string> DisplayRows() const;
             std::vector<std::string> PinnedDisplayRows() const;
             std::size_t Selected() const { return selected_; }
+            std::size_t DisplaySelected() const;
 
             void SelectNext();
             void SelectPrevious();

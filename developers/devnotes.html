@@ -1061,7 +1061,7 @@
               {
                 "id": "ae763e36",
                 "title": "Refresh View",
-                "content": "Refresh View\n\nBuilds the rows for the current mode and pushes them to the window.\n\nSignature: void RefreshView(AppState& state, WindowManager& window, clips::ClipStore& clips, const std::vector<config::Keybinding>& bindings)\nMethod: RefreshView\nReturns: void\nParameters:\n    state    AppState&\n    window   WindowManager&\n    clips    clips::ClipStore&\n    bindings const std::vector<config::Keybinding>&\nCalls:\n    [ConfigRows]_Config Rows_\n    [DisplayRows]_Display Clip Rows_\n    [PinnedDisplayRows]_Display Pinned Clip Rows_\n    [EditorRows]_Editor Rows_\n    [HelpRows]_Help Rows_\n    [ModeName]_Mode Name_\n    [setList]_Set List Content_\n    [setMode]_Set Mode_\nCalled By:\n    [main]_Main Method_",
+                "content": "Refresh View\n\nBuilds the rows for the current mode and pushes them to the window.\n\nSignature: void RefreshView(AppState& state, WindowManager& window, clips::ClipStore& clips, const std::vector<config::Keybinding>& bindings)\nMethod: RefreshView\nReturns: void\nParameters:\n    state    AppState&\n    window   WindowManager&\n    clips    clips::ClipStore&\n    bindings const std::vector<config::Keybinding>&\nCalls:\n    [ConfigRows]_Config Rows_\n    [DisplayRows]_Display Clip Rows_\n    [PinnedDisplayRows]_Display Pinned Clip Rows_\n    [DisplaySelected]_Display Selected Clip_\n    [EditorRows]_Editor Rows_\n    [HelpRows]_Help Rows_\n    [ModeName]_Mode Name_\n    [setList]_Set List Content_\n    [setMode]_Set Mode_\nCalled By:\n    [main]_Main Method_",
                 "children": [],
                 "expanded": false
               }
@@ -1160,6 +1160,13 @@
                 "expanded": false
               },
               {
+                "id": "eabfdc62",
+                "title": "Display Selected Clip",
+                "content": "Display Selected Clip\n\nReturns the selected index in newest-first display order.\n\nSignature: std::size_t ClipStore::DisplaySelected() const\nMethod: DisplaySelected\nReturns: std::size_t ClipStore\nQualifiers: const\nCalls: (none found)\nCalled By:\n    [RefreshView]_Refresh View_",
+                "children": [],
+                "expanded": false
+              },
+              {
                 "id": "37dc1d4b",
                 "title": "Load Encrypted Vault",
                 "content": "Load Encrypted Vault\n\nSignature: bool ClipStore::LoadVault(std::string& error)\nMethod: LoadVault\nReturns: bool ClipStore\nParameters:\n    error std::string&\nCalls:\n    [Decrypt]_Decrypt Sealed Text_\n    [ReadFile]_Read Binary File_\n    [ReadMagic]_Read Magic Marker_\n    [ReadText]_Read Text Bytes_\n    [ReadU32]_Read Unsigned Integer_\n    [ReadU64]_Read Unsigned Long Integer_\nCalled By:\n    [Open]_Open Encrypted Clip Store_",
@@ -1209,16 +1216,16 @@
                 "expanded": false
               },
               {
-                "id": "eabfdc62",
+                "id": "1413ced5",
                 "title": "Select Next Clip",
-                "content": "Select Next Clip\n\nSignature: void ClipStore::SelectNext()\nMethod: SelectNext\nReturns: void ClipStore\nCalls: (none found)\nCalled By:\n    [RegisterOperations]_Register Operations_",
+                "content": "Select Next Clip\n\nMoves down the newest-first display, toward older clips.\n\nSignature: void ClipStore::SelectNext()\nMethod: SelectNext\nReturns: void ClipStore\nCalls: (none found)\nCalled By:\n    [RegisterOperations]_Register Operations_",
                 "children": [],
                 "expanded": false
               },
               {
-                "id": "1413ced5",
+                "id": "119fd7fe",
                 "title": "Select Previous Clip",
-                "content": "Select Previous Clip\n\nSignature: void ClipStore::SelectPrevious()\nMethod: SelectPrevious\nReturns: void ClipStore\nCalls: (none found)\nCalled By:\n    [RegisterOperations]_Register Operations_",
+                "content": "Select Previous Clip\n\nMoves up the newest-first display, toward newer clips.\n\nSignature: void ClipStore::SelectPrevious()\nMethod: SelectPrevious\nReturns: void ClipStore\nCalls: (none found)\nCalled By:\n    [RegisterOperations]_Register Operations_",
                 "children": [],
                 "expanded": false
               }
@@ -1240,7 +1247,7 @@
               {
                 "id": "18e37e1f",
                 "title": "Encrypted Clip Store",
-                "content": "Encrypted Clip Store\n\n--------------------------------------------------------------------------------\n\nexplicit ClipStore(std::filesystem::path clips_dir);\n~ClipStore();\n\nClipStore(const ClipStore&) = delete;\nClipStore& operator=(const ClipStore&) = delete;\n\nbool Open(std::string& error);\nbool Save(std::string& error);\nbool Add(std::string text, std::string& error);\n\nconst std::vector<Clip>& Items() const { return clips_; }\nstd::vector<std::string> DisplayRows() const;\nstd::vector<std::string> PinnedDisplayRows() const;\nstd::size_t Selected() const { return selected_; }\n\nvoid SelectNext();\nvoid SelectPrevious();\n\nbool LoadVault(std::string& error);\nstd::vector<std::string> BuildDisplayRows(bool pinnedOnly) const;\n\nstd::filesystem::path clips_dir_;\nstd::filesystem::path key_path_;\nstd::filesystem::path vault_path_;\n\nmnemosyth::crypto::Key key_ { };\nbool key_loaded_ { false };\n\nstd::vector<Clip> clips_;\nstd::size_t selected_ { 0 };",
+                "content": "Encrypted Clip Store\n\n--------------------------------------------------------------------------------\n\nexplicit ClipStore(std::filesystem::path clips_dir);\n~ClipStore();\n\nClipStore(const ClipStore&) = delete;\nClipStore& operator=(const ClipStore&) = delete;\n\nbool Open(std::string& error);\nbool Save(std::string& error);\nbool Add(std::string text, std::string& error);\n\nconst std::vector<Clip>& Items() const { return clips_; }\nstd::vector<std::string> DisplayRows() const;\nstd::vector<std::string> PinnedDisplayRows() const;\nstd::size_t Selected() const { return selected_; }\nstd::size_t DisplaySelected() const;\n\nvoid SelectNext();\nvoid SelectPrevious();\n\nbool LoadVault(std::string& error);\nstd::vector<std::string> BuildDisplayRows(bool pinnedOnly) const;\n\nstd::filesystem::path clips_dir_;\nstd::filesystem::path key_path_;\nstd::filesystem::path vault_path_;\n\nmnemosyth::crypto::Key key_ { };\nbool key_loaded_ { false };\n\nstd::vector<Clip> clips_;\nstd::size_t selected_ { 0 };",
                 "children": [],
                 "expanded": false
               }
@@ -1560,14 +1567,21 @@
                 "content": "Config Path Method\n\nSignature: std::filesystem::path ConfigPath(int argc, char* argv[])\nMethod: ConfigPath\nReturns: std::filesystem::path\nParameters:\n    argc int\nCalls: (none found)\nCalled By:\n    [main]_Main Method_",
                 "children": [],
                 "expanded": false
+              },
+              {
+                "id": "4302445e",
+                "title": "Data Path Method",
+                "content": "Data Path Method\n\nResolves the data directory next to the executable. Falls back to the\nworking directory when the executable path has no parent component.\n\nSignature: std::filesystem::path DataPath(int argc, char* argv[])\nMethod: DataPath\nReturns: std::filesystem::path\nParameters:\n    argc int\nCalls: (none found)\nCalled By:\n    [main]_Main Method_",
+                "children": [],
+                "expanded": false
               }
             ],
             "expanded": false
           },
           {
-            "id": "fb8beac6",
+            "id": "19d04705",
             "title": "Main Method",
-            "content": "Main Method\n\nSignature: int main(int argc, char* argv[])\nMethod: main\nReturns: int\nParameters:\n    argc int\nCalls:\n    [Add]_Add Clip_\n    [ClipStore]_Clip Store Constructor_\n    [ConfigPath]_Config Path Method_\n    [create]_Create Method_\n    [destroy]_Destroy Method_\n    [LoadKeybindings]_Load Key Bindings Method_\n    [ModeName]_Mode Name_\n    [Open]_Open Encrypted Clip Store_\n    [RefreshView]_Refresh View_\n    [registerGlobalHotkeys]_Register Global Hotkeys_\n    [RegisterOperations]_Register Operations_\n    [show]_Show Method_\n    [run]_WindowManager Run Method_\nCalled By: (none found)",
+            "content": "Main Method\n\nSignature: int main(int argc, char* argv[])\nMethod: main\nReturns: int\nParameters:\n    argc int\nCalls:\n    [Add]_Add Clip_\n    [ClipStore]_Clip Store Constructor_\n    [ConfigPath]_Config Path Method_\n    [create]_Create Method_\n    [DataPath]_Data Path Method_\n    [destroy]_Destroy Method_\n    [LoadKeybindings]_Load Key Bindings Method_\n    [ModeName]_Mode Name_\n    [Open]_Open Encrypted Clip Store_\n    [RefreshView]_Refresh View_\n    [registerGlobalHotkeys]_Register Global Hotkeys_\n    [RegisterOperations]_Register Operations_\n    [show]_Show Method_\n    [run]_WindowManager Run Method_\nCalled By: (none found)",
             "children": [],
             "expanded": false
           }

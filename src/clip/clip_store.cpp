@@ -282,7 +282,7 @@ namespace mnemosyth::clips
         }
 
         clips_ = std::move(loaded);
-        selected_ = 0;
+        selected_ = clips_.empty() ? 0 : clips_.size() - 1;
         return true;
     }
     //!
@@ -403,8 +403,9 @@ namespace mnemosyth::clips
         std::vector<std::string> rows;
         rows.reserve(clips_.size());
 
-        for (const auto& clip : clips_)
+        for (auto it = clips_.rbegin(); it != clips_.rend(); ++it)
         {
+            const auto& clip = *it;
             if (pinnedOnly && !clip.pinned) continue;
 
             std::string row;
@@ -459,22 +460,38 @@ namespace mnemosyth::clips
     //!
 
     /*!m
+        Display Selected Clip
+
+        Returns the selected index in newest-first display order.
+    */
+    std::size_t ClipStore::DisplaySelected() const
+    {
+        if (clips_.empty()) return 0;
+        return clips_.size() - 1 - selected_;
+    }
+    //!
+
+    /*!m
         Select Next Clip
+
+        Moves down the newest-first display, toward older clips.
     */
     void ClipStore::SelectNext()
     {
-        if (clips_.empty()) return;
-        if (selected_ + 1 < clips_.size()) ++selected_;
+        if (selected_ == 0) return;
+        --selected_;
     }
     //!
 
     /*!m
         Select Previous Clip
+
+        Moves up the newest-first display, toward newer clips.
     */
     void ClipStore::SelectPrevious()
     {
-        if (selected_ == 0) return;
-        --selected_;
+        if (clips_.empty()) return;
+        if (selected_ + 1 < clips_.size()) ++selected_;
     }
     //!
 }
