@@ -12,7 +12,7 @@ namespace mnemosyth::clips
     {
         constexpr std::string_view VaultMagic = "MNEMOSYTH_VAULT";
         constexpr std::string_view ClipsMagic = "MNEMOSYTH_CLIPS";
-        constexpr std::uint32_t FormatVersion = 1;
+        constexpr std::uint32_t FormatVersion = 2;
         constexpr std::size_t PreviewLimit = 200;
 
         /*!m
@@ -123,6 +123,105 @@ namespace mnemosyth::clips
             return true;
         }
         //!
+
+        /*!m
+            Append Mark Node
+        */
+        void AppendMarkNode(std::vector<unsigned char>& data,
+                            const MarkNode& node)
+        {
+            const bool folder = node.kind == MarkNode::Kind::Folder;
+            AppendU32(data, folder ? 0 : 1);
+
+            const std::string& value = folder ? node.name : node.text;
+            AppendU32(data, static_cast<std::uint32_t>(value.size()));
+            data.insert(data.end(), value.begin(), value.end());
+
+            if (!folder) return;
+
+            AppendU32(data, static_cast<std::uint32_t>(node.children.size()));
+            for (const auto& child : node.children)
+            {
+                AppendMarkNode(data, child);
+            }
+        }
+        //!
+
+        /*!m
+            Read Mark Node
+        */
+        bool ReadMarkNode(const std::vector<unsigned char>& data,
+                          std::size_t& position, MarkNode& node,
+                          unsigned depth, std::uint32_t& budget,
+                          std::string& error)
+        {
+            if (depth > 128)
+            {
+                error = "mark tree is too deep";
+                return false;
+            }
+
+            if (budget == 0)
+            {
+                error = "invalid mark count";
+                return false;
+            }
+
+            --budget;
+
+            std::uint32_t kind = 0;
+            if (!ReadU32(data, position, kind) || kind > 1)
+            {
+                error = "invalid mark node";
+                return false;
+            }
+
+            node = MarkNode { };
+            node.kind = kind == 0
+                ? MarkNode::Kind::Folder
+                : MarkNode::Kind::Clip;
+
+            std::uint32_t length = 0;
+            std::string value;
+            if (!ReadU32(data, position, length)
+                || !ReadText(data, position, length, value))
+            {
+                error = "truncated mark text";
+                return false;
+            }
+
+            if (node.kind == MarkNode::Kind::Folder)
+            {
+                node.name = std::move(value);
+
+                std::uint32_t count = 0;
+                if (!ReadU32(data, position, count) || count > budget)
+                {
+                    error = "invalid mark child count";
+                    return false;
+                }
+
+                node.children.reserve(count);
+                for (std::uint32_t i = 0; i < count; ++i)
+                {
+                    MarkNode child;
+                    if (!ReadMarkNode(data, position, child, depth + 1,
+                                      budget, error))
+                    {
+                        return false;
+                    }
+
+                    node.children.push_back(std::move(child));
+                }
+            }
+            else
+            {
+                node.text = std::move(value);
+            }
+
+            return true;
+        }
+        //!
     }
 
     /*!c
@@ -149,6 +248,8 @@ namespace mnemosyth::clips
     {
         clips_.clear();
         selected_ = 0;
+        mark_root_ = MarkNode { MarkNode::Kind::Folder, "", "", { } };
+        mark_path_.clear();
 
         std::error_code ec;
         std::filesystem::create_directories(clips_dir_, ec);
@@ -203,7 +304,8 @@ namespace mnemosyth::clips
         }
 
         std::uint32_t version = 0;
-        if (!ReadU32(file, position, version) || version != FormatVersion)
+        if (!ReadU32(file, position, version)
+            || version < 1 || version > FormatVersion)
         {
             error = "unsupported vault version";
             return false;
@@ -220,7 +322,8 @@ namespace mnemosyth::clips
             return false;
         }
 
-        if (!ReadU32(plain, position, version) || version != FormatVersion)
+        if (!ReadU32(plain, position, version)
+            || version < 1 || version > FormatVersion)
         {
             error = "unsupported clip data version";
             return false;
@@ -281,8 +384,26 @@ namespace mnemosyth::clips
             loaded.push_back(std::move(clip));
         }
 
+        MarkNode root { MarkNode::Kind::Folder, "", "", { } };
+        if (version >= 2)
+        {
+            std::uint32_t budget = 1000000;
+            if (!ReadMarkNode(plain, position, root, 0, budget, error))
+            {
+                return false;
+            }
+
+            if (root.kind != MarkNode::Kind::Folder)
+            {
+                error = "invalid mark root";
+                return false;
+            }
+        }
+
         clips_ = std::move(loaded);
         selected_ = clips_.empty() ? 0 : clips_.size() - 1;
+        mark_root_ = std::move(root);
+        mark_path_.clear();
         return true;
     }
     //!
@@ -311,6 +432,8 @@ namespace mnemosyth::clips
             AppendU32(plain, static_cast<std::uint32_t>(clip.text.size()));
             plain.insert(plain.end(), clip.text.begin(), clip.text.end());
         }
+
+        AppendMarkNode(plain, mark_root_);
 
         std::vector<unsigned char> sealed;
         if (!mnemosyth::crypto::Encrypt(key_, plain, sealed, error)) return false;
@@ -388,6 +511,30 @@ namespace mnemosyth::clips
             }
 
             selected_ = previousSelected;
+            return false;
+        }
+
+        return true;
+    }
+    //!
+
+    /*!m
+        Update Clip At Index
+
+        Replaces the text of a clip and persists the vault. The clip identity,
+        pin state, and creation time are preserved.
+    */
+    bool ClipStore::UpdateAt(std::size_t clipIndex, std::string text,
+                             std::string& error)
+    {
+        if (clipIndex >= clips_.size()) return true;
+
+        std::string previous = clips_[clipIndex].text;
+        clips_[clipIndex].text = std::move(text);
+
+        if (!Save(error))
+        {
+            clips_[clipIndex].text = std::move(previous);
             return false;
         }
 
@@ -520,6 +667,16 @@ namespace mnemosyth::clips
     //!
 
     /*!m
+        Select Storage Index
+    */
+    void ClipStore::SelectStorage(std::size_t clipIndex)
+    {
+        if (clipIndex >= clips_.size()) return;
+        selected_ = clipIndex;
+    }
+    //!
+
+    /*!m
         Pinned Clip Count
     */
     std::size_t ClipStore::PinnedCount() const
@@ -535,20 +692,19 @@ namespace mnemosyth::clips
     //!
 
     /*!m
-        Pin Selected Clip
+        Pin Clip At Index
 
-        Marks the currently selected clip as pinned and persists the vault.
+        Marks the clip at the given storage index as pinned and persists it.
     */
-    bool ClipStore::PinSelected(std::string& error)
+    bool ClipStore::PinAt(std::size_t clipIndex, std::string& error)
     {
-        if (clips_.empty()) return true;
-        if (selected_ >= clips_.size()) return true;
-        if (clips_[selected_].pinned) return true;
+        if (clipIndex >= clips_.size()) return true;
+        if (clips_[clipIndex].pinned) return true;
 
-        clips_[selected_].pinned = true;
+        clips_[clipIndex].pinned = true;
         if (!Save(error))
         {
-            clips_[selected_].pinned = false;
+            clips_[clipIndex].pinned = false;
             return false;
         }
 
@@ -557,15 +713,26 @@ namespace mnemosyth::clips
     //!
 
     /*!m
-        Delete Selected Clip
+        Pin Selected Clip
 
-        Deletes the currently selected clip regardless of its pinned state.
+        Marks the currently selected clip as pinned and persists the vault.
     */
-    bool ClipStore::DeleteSelected(std::string& error)
+    bool ClipStore::PinSelected(std::string& error)
     {
-        if (clips_.empty() || selected_ >= clips_.size()) return true;
+        return PinAt(selected_, error);
+    }
+    //!
 
-        const std::size_t clipIndex = selected_;
+    /*!m
+        Delete Clip At Index
+
+        Deletes the clip at the given storage index regardless of its pinned
+        state.
+    */
+    bool ClipStore::DeleteAt(std::size_t clipIndex, std::string& error)
+    {
+        if (clipIndex >= clips_.size()) return true;
+
         const std::size_t previousSelected = selected_;
         Clip removed = clips_[clipIndex];
 
@@ -594,6 +761,17 @@ namespace mnemosyth::clips
         }
 
         return true;
+    }
+    //!
+
+    /*!m
+        Delete Selected Clip
+
+        Deletes the currently selected clip regardless of its pinned state.
+    */
+    bool ClipStore::DeleteSelected(std::string& error)
+    {
+        return DeleteAt(selected_, error);
     }
     //!
 
@@ -647,4 +825,314 @@ namespace mnemosyth::clips
         return true;
     }
     //!
+
+    /*!m
+        Current Mark Folder
+
+        Returns the folder at the active mark path.
+    */
+    MarkNode* ClipStore::CurrentMarkFolder()
+    {
+        MarkNode* node = &mark_root_;
+
+        for (const std::size_t index : mark_path_)
+        {
+            if (!node || node->kind != MarkNode::Kind::Folder
+                || index >= node->children.size())
+            {
+                return nullptr;
+            }
+
+            node = &node->children[index];
+            if (node->kind != MarkNode::Kind::Folder) return nullptr;
+        }
+
+        return node;
+    }
+    //!
+
+    /*!m
+        Current Mark Folder Const
+    */
+    const MarkNode* ClipStore::CurrentMarkFolder() const
+    {
+        const MarkNode* node = &mark_root_;
+
+        for (const std::size_t index : mark_path_)
+        {
+            if (!node || node->kind != MarkNode::Kind::Folder
+                || index >= node->children.size())
+            {
+                return nullptr;
+            }
+
+            node = &node->children[index];
+            if (node->kind != MarkNode::Kind::Folder) return nullptr;
+        }
+
+        return node;
+    }
+    //!
+
+    /*!m
+        Mark Children
+
+        Returns the children of the active mark folder.
+    */
+    const std::vector<MarkNode>& ClipStore::MarkChildren() const
+    {
+        static const std::vector<MarkNode> empty;
+        const MarkNode* folder = CurrentMarkFolder();
+        return folder ? folder->children : empty;
+    }
+    //!
+
+    /*!m
+        Mark Node At
+
+        Returns the node at an absolute mark path, or null when the path is
+        invalid.
+    */
+    const MarkNode* ClipStore::MarkNodeAt(
+        const std::vector<std::size_t>& path) const
+    {
+        const MarkNode* node = &mark_root_;
+
+        for (const std::size_t index : path)
+        {
+            if (node->kind != MarkNode::Kind::Folder
+                || index >= node->children.size())
+            {
+                return nullptr;
+            }
+
+            node = &node->children[index];
+        }
+
+        return node;
+    }
+    //!
+
+    /*!m
+        Enter Mark Path
+
+        Moves directly to an absolute folder path.
+    */
+    bool ClipStore::EnterMarkPath(const std::vector<std::size_t>& path)
+    {
+        const MarkNode* node = MarkNodeAt(path);
+        if (!node || node->kind != MarkNode::Kind::Folder) return false;
+
+        mark_path_ = path;
+        return true;
+    }
+    //!
+
+    /*!m
+        Delete Mark Path
+
+        Deletes the node at an absolute mark path, including folder children.
+        Also keeps the active folder path valid after sibling index shifts.
+    */
+    bool ClipStore::DeleteMarkPath(const std::vector<std::size_t>& path,
+                                   std::string& error)
+    {
+        if (path.empty()) return true;
+
+        MarkNode* parent = &mark_root_;
+        for (std::size_t depth = 0; depth + 1 < path.size(); ++depth)
+        {
+            const std::size_t index = path[depth];
+            if (parent->kind != MarkNode::Kind::Folder
+                || index >= parent->children.size())
+            {
+                return true;
+            }
+
+            parent = &parent->children[index];
+        }
+
+        if (parent->kind != MarkNode::Kind::Folder) return true;
+
+        const std::size_t childIndex = path.back();
+        if (childIndex >= parent->children.size()) return true;
+
+        MarkNode removed = std::move(parent->children[childIndex]);
+        parent->children.erase(
+            parent->children.begin()
+            + static_cast<std::ptrdiff_t>(childIndex));
+
+        if (!Save(error))
+        {
+            parent->children.insert(
+                parent->children.begin()
+                + static_cast<std::ptrdiff_t>(childIndex),
+                std::move(removed));
+            return false;
+        }
+
+        if (mark_path_.size() >= path.size()
+            && std::equal(path.begin(), path.end(), mark_path_.begin()))
+        {
+            mark_path_.resize(path.size() - 1);
+        }
+        else if (mark_path_.size() >= path.size())
+        {
+            const std::size_t parentDepth = path.size() - 1;
+            if (std::equal(path.begin(), path.begin() + parentDepth,
+                           mark_path_.begin())
+                && mark_path_[parentDepth] > childIndex)
+            {
+                --mark_path_[parentDepth];
+            }
+        }
+
+        return true;
+    }
+    //!
+
+    /*!m
+        Mark Path
+
+        Returns a slash-delimited path to the active mark folder.
+    */
+    std::string ClipStore::MarkPath() const
+    {
+        std::string path = "/";
+        const MarkNode* node = &mark_root_;
+
+        for (const std::size_t index : mark_path_)
+        {
+            if (node->kind != MarkNode::Kind::Folder
+                || index >= node->children.size())
+            {
+                break;
+            }
+
+            node = &node->children[index];
+            if (node->kind != MarkNode::Kind::Folder) break;
+
+            path += node->name;
+            path += "/";
+        }
+
+        return path;
+    }
+    //!
+
+    /*!m
+        Add Mark Clip
+
+        Adds a snapshot of the selected clip to the active mark folder.
+    */
+    bool ClipStore::AddMarkClip(std::size_t clipIndex, std::string& error)
+    {
+        if (clipIndex >= clips_.size()) return true;
+
+        MarkNode* folder = CurrentMarkFolder();
+        if (!folder) return true;
+
+        MarkNode node;
+        node.kind = MarkNode::Kind::Clip;
+        node.text = clips_[clipIndex].text;
+        folder->children.push_back(std::move(node));
+
+        if (!Save(error))
+        {
+            folder->children.pop_back();
+            return false;
+        }
+
+        return true;
+    }
+    //!
+
+    /*!m
+        Add Mark Folder
+
+        Creates a folder in the active mark folder.
+    */
+    bool ClipStore::AddMarkFolder(const std::string& name, std::string& error)
+    {
+        if (name.empty()) return true;
+
+        MarkNode* folder = CurrentMarkFolder();
+        if (!folder) return true;
+
+        MarkNode node;
+        node.kind = MarkNode::Kind::Folder;
+        node.name = name;
+        folder->children.push_back(std::move(node));
+
+        if (!Save(error))
+        {
+            folder->children.pop_back();
+            return false;
+        }
+
+        return true;
+    }
+    //!
+
+    /*!m
+        Enter Mark Folder
+
+        Moves into the selected folder child, if it is a folder.
+    */
+    bool ClipStore::EnterMarkFolder(std::size_t childIndex, std::string& error)
+    {
+        (void)error;
+
+        MarkNode* folder = CurrentMarkFolder();
+        if (!folder || childIndex >= folder->children.size()) return true;
+
+        if (folder->children[childIndex].kind != MarkNode::Kind::Folder)
+        {
+            return true;
+        }
+
+        mark_path_.push_back(childIndex);
+        return true;
+    }
+    //!
+
+    /*!m
+        Parent Mark Folder
+
+        Moves out of the active mark folder, when possible.
+    */
+    void ClipStore::ParentMarkFolder()
+    {
+        if (!mark_path_.empty()) mark_path_.pop_back();
+    }
+    //!
+
+    /*!m
+        Delete Mark At
+
+        Deletes a clip or folder child recursively from the active mark folder.
+    */
+    bool ClipStore::DeleteMarkAt(std::size_t childIndex, std::string& error)
+    {
+        MarkNode* folder = CurrentMarkFolder();
+        if (!folder || childIndex >= folder->children.size()) return true;
+
+        MarkNode removed = std::move(folder->children[childIndex]);
+        folder->children.erase(
+            folder->children.begin()
+            + static_cast<std::ptrdiff_t>(childIndex));
+
+        if (!Save(error))
+        {
+            folder->children.insert(
+                folder->children.begin()
+                + static_cast<std::ptrdiff_t>(childIndex),
+                std::move(removed));
+            return false;
+        }
+
+        return true;
+    }
+    //!
+
 }

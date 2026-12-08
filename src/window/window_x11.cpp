@@ -50,9 +50,11 @@
         Atom utf8Atom { 0 };
         Atom stringAtom { 0 };
         Atom targetsAtom { 0 };
+        Atom textAtom { 0 };
         Atom incrAtom { 0 };
         Atom clipboardPropertyAtom { 0 };
 
+        std::string clipboardText;
         ClipboardRead clipboardRead;
 
         int xfixesEventBase { -1 };
@@ -63,6 +65,7 @@
         std::size_t listSelected { 0 };
         int listOffset { 0 };
         std::string modeLabel { "NORMAL" };
+        std::string searchLabel;
 
         struct HotkeyGrab
         {
@@ -150,15 +153,35 @@ namespace
         KeySym sym = NoSymbol;
         XLookupString(&event.xkey, buffer, sizeof(buffer), &sym, nullptr);
 
+        const bool control =
+            (event.xkey.state & ControlMask) != 0;
+        std::string token;
+
         if (const char* key = ConfigKeyName(sym))
         {
-            return key;
+            token = key;
+        }
+        else
+        {
+            const unsigned char character =
+                static_cast<unsigned char>(buffer[0]);
+            if (character >= 0x20 && character <= 0x7e)
+            {
+                token = std::string(1, static_cast<char>(character));
+            }
+            else
+            {
+                const char* name = XKeysymToString(sym);
+                if (name && *name != '\0') token = name;
+                else if (buffer[0] != '\0')
+                {
+                    token = std::string(1, buffer[0]);
+                }
+            }
         }
 
-        const char* name = XKeysymToString(sym);
-        if (name && *name != '\0') return name;
-        if (buffer[0] != '\0') return std::string(1, buffer[0]);
-        return {};
+        if (control && !token.empty()) token = "Ctrl+" + token;
+        return token;
     }
     //!
 
@@ -271,6 +294,98 @@ namespace
         if (data) XFree(data);
 
         FinishClipboard(display, window, property, read, handler);
+    }
+    //!
+
+    /*!m
+        Handle Selection Request
+    */
+    void HandleSelectionRequest(
+        Display* display,
+        const XSelectionRequestEvent& event,
+        Atom clipboardAtom,
+        Atom utf8Atom,
+        Atom stringAtom,
+        Atom targetsAtom,
+        Atom textAtom,
+        const std::string& text)
+    {
+        XSelectionEvent response{};
+        response.type = SelectionNotify;
+        response.display = event.display;
+        response.requestor = event.requestor;
+        response.selection = event.selection;
+        response.target = event.target;
+        response.time = event.time;
+        response.property = None;
+
+        if (event.selection == clipboardAtom && event.owner != None)
+        {
+            const Atom property = event.property != None
+                ? event.property
+                : event.target;
+
+            if (event.target == targetsAtom)
+            {
+                Atom targets[] =
+                {
+                    targetsAtom,
+                    utf8Atom,
+                    stringAtom,
+                    textAtom
+                };
+
+                XChangeProperty(
+                    display,
+                    event.requestor,
+                    property,
+                    XA_ATOM,
+                    32,
+                    PropModeReplace,
+                    reinterpret_cast<unsigned char*>(targets),
+                    static_cast<int>(sizeof(targets) / sizeof(targets[0])));
+
+                response.property = property;
+            }
+            else if (event.target == utf8Atom)
+            {
+                XChangeProperty(
+                    display,
+                    event.requestor,
+                    property,
+                    utf8Atom,
+                    8,
+                    PropModeReplace,
+                    reinterpret_cast<const unsigned char*>(text.data()),
+                    static_cast<int>(text.size()));
+
+                response.property = property;
+            }
+            else if (event.target == stringAtom
+                     || event.target == textAtom
+                     || event.target == XA_STRING)
+            {
+                XChangeProperty(
+                    display,
+                    event.requestor,
+                    property,
+                    XA_STRING,
+                    8,
+                    PropModeReplace,
+                    reinterpret_cast<const unsigned char*>(text.data()),
+                    static_cast<int>(text.size()));
+
+                response.property = property;
+            }
+        }
+
+        XSendEvent(
+            display,
+            event.requestor,
+            False,
+            NoEventMask,
+            reinterpret_cast<XEvent*>(&response));
+        XFlush(display);
     }
     //!
 
@@ -479,8 +594,10 @@ namespace
         impl_->utf8Atom = 0;
         impl_->stringAtom = 0;
         impl_->targetsAtom = 0;
+        impl_->textAtom = 0;
         impl_->incrAtom = 0;
         impl_->clipboardPropertyAtom = 0;
+        impl_->clipboardText.clear();
         impl_->clipboardRead = {};
         impl_->xfixesEventBase = -1;
         impl_->clipboardMonitoring = false;
@@ -555,6 +672,8 @@ namespace
             impl_->display, "STRING", False);
         impl_->targetsAtom = XInternAtom(
             impl_->display, "TARGETS", False);
+        impl_->textAtom = XInternAtom(
+            impl_->display, "TEXT", False);
         impl_->incrAtom = XInternAtom(
             impl_->display, "INCR", False);
         impl_->clipboardPropertyAtom = XInternAtom(
@@ -658,6 +777,68 @@ namespace
 //!
 
 /*!m
+    Get Window Geometry
+
+    Returns the window's current root-relative position and size.
+*/
+    bool WindowManager::getGeometry(Geometry& geometry) const
+    {
+        if (!impl_ || !impl_->display || !impl_->window) return false;
+
+        XWindowAttributes attrs{};
+        if (!XGetWindowAttributes(
+                impl_->display, impl_->window, &attrs))
+        {
+            return false;
+        }
+
+        ::Window child { 0 };
+        int rootX = 0;
+        int rootY = 0;
+        if (!XTranslateCoordinates(
+                impl_->display, impl_->window, impl_->root, 0, 0,
+                &rootX, &rootY, &child))
+        {
+            return false;
+        }
+
+        if (attrs.width <= 0 || attrs.height <= 0) return false;
+
+        geometry.x = rootX;
+        geometry.y = rootY;
+        geometry.width = attrs.width;
+        geometry.height = attrs.height;
+        return true;
+    }
+//!
+
+/*!m
+    Set Window Geometry
+
+    Moves and resizes the window, keeping it within the visible screen bounds.
+*/
+    void WindowManager::setGeometry(const Geometry& geometry)
+    {
+        if (!impl_ || !impl_->display || !impl_->window) return;
+
+        const int screenWidth = DisplayWidth(impl_->display, impl_->screen);
+        const int screenHeight = DisplayHeight(impl_->display, impl_->screen);
+        const int width = std::max(1, std::min(geometry.width, screenWidth));
+        const int height = std::max(1, std::min(geometry.height, screenHeight));
+        const int visible = 50;
+
+        const int x = std::clamp(
+            geometry.x, -width + visible, screenWidth - visible);
+        const int y = std::clamp(
+            geometry.y, 0, screenHeight - visible);
+
+        XMoveResizeWindow(
+            impl_->display, impl_->window, x, y, width, height);
+        XFlush(impl_->display);
+    }
+//!
+
+/*!m
     Refresh Window
 */
     void WindowManager::refresh()
@@ -683,6 +864,41 @@ namespace
 
         impl_->modeLabel = mode;
         refresh();
+    }
+//!
+
+/*!m
+    Set Search Label
+
+    Updates the filter prompt shown on the right side of the status bar.
+*/
+    void WindowManager::setSearch(const std::string& search)
+    {
+        if (!impl_) return;
+
+        impl_->searchLabel = search;
+        refresh();
+    }
+//!
+
+/*!m
+    Set Clipboard Text
+
+    Takes ownership of the X11 CLIPBOARD selection and serves the supplied
+    text to requesting applications.
+*/
+    void WindowManager::setClipboardText(const std::string& text)
+    {
+        if (!impl_ || !impl_->display || !impl_->window) return;
+
+        impl_->clipboardText = text;
+
+        XSetSelectionOwner(
+            impl_->display,
+            impl_->clipboardAtom,
+            text.empty() ? None : impl_->window,
+            CurrentTime);
+        XFlush(impl_->display);
     }
 //!
 
@@ -727,6 +943,33 @@ namespace
             XDrawString(impl_->display, impl_->window, impl_->gc,
                         left, baseline, impl_->modeLabel.c_str(),
                         static_cast<int>(impl_->modeLabel.size()));
+
+            if (!impl_->searchLabel.empty())
+            {
+                std::string label = impl_->searchLabel;
+                int textWidth = impl_->font
+                    ? XTextWidth(impl_->font, label.c_str(),
+                                 static_cast<int>(label.size()))
+                    : static_cast<int>(label.size()) * 6;
+                const int modeWidth = impl_->font
+                    ? XTextWidth(impl_->font, impl_->modeLabel.c_str(),
+                                 static_cast<int>(impl_->modeLabel.size()))
+                    : static_cast<int>(impl_->modeLabel.size()) * 6;
+                const int available = width - left * 2 - modeWidth - 16;
+
+                while (!label.empty() && textWidth > available)
+                {
+                    label.erase(label.begin());
+                    textWidth = impl_->font
+                        ? XTextWidth(impl_->font, label.c_str(),
+                                     static_cast<int>(label.size()))
+                        : static_cast<int>(label.size()) * 6;
+                }
+
+                XDrawString(impl_->display, impl_->window, impl_->gc,
+                            width - left - textWidth, baseline,
+                            label.c_str(), static_cast<int>(label.size()));
+            }
         };
 
         if (impl_->listRows.empty())
@@ -920,6 +1163,32 @@ namespace
                     time);
 
                 XFlush(impl_->display);
+                continue;
+            }
+
+            if (ev.type == SelectionRequest)
+            {
+                HandleSelectionRequest(
+                    impl_->display,
+                    ev.xselectionrequest,
+                    impl_->clipboardAtom,
+                    impl_->utf8Atom,
+                    impl_->stringAtom,
+                    impl_->targetsAtom,
+                    impl_->textAtom,
+                    impl_->clipboardText);
+
+                continue;
+            }
+
+            if (ev.type == SelectionClear)
+            {
+                if (ev.xselectionclear.window == impl_->window
+                    && ev.xselectionclear.selection == impl_->clipboardAtom)
+                {
+                    impl_->clipboardText.clear();
+                }
+
                 continue;
             }
 

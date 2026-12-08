@@ -1,6 +1,7 @@
 #include "app_view.hpp"
 
 #include <algorithm>
+#include <cstddef>
 #include <string>
 #include <utility>
 #include <vector>
@@ -8,11 +9,27 @@
 #include "../clip/clip_store.hpp"
 #include "../mode/mode.hpp"
 #include "../window/window_manager.hpp"
+#include "editor.hpp"
+#include "search.hpp"
 
 namespace mnemosyth::app
 {
     namespace
     {
+        /*!m
+            View Row Struct
+
+            Separates the row shown in the window from the text used by the
+            mode's filter. Help bindings also carry a key-only search value.
+        */
+        struct ViewRow
+        {
+            std::string text;
+            std::string searchText;
+            std::string keyText;
+        };
+        //!
+
         /*!m
             Pad Right
         */
@@ -28,34 +45,141 @@ namespace mnemosyth::app
         //!
 
         /*!m
-            Editor Rows
+            Preview Text
+
+            Produces a single display line for arbitrary clip text.
         */
-        std::vector<std::string> EditorRows(const clips::ClipStore& clips)
+        std::string PreviewText(const std::string& text)
         {
-            const auto& items = clips.Items();
-            if (items.empty() || clips.Selected() >= items.size())
+            constexpr std::size_t previewLimit = 200;
+
+            std::string preview;
+            preview.reserve(std::min(text.size(), previewLimit));
+
+            for (char ch : text)
             {
-                return { "No clip selected." };
+                if (preview.size() >= previewLimit)
+                {
+                    preview += "...";
+                    break;
+                }
+
+                if (ch == '\n' || ch == '\r' || ch == '\t')
+                {
+                    preview += ' ';
+                }
+                else
+                {
+                    preview += ch;
+                }
             }
 
-            const std::string& text = items[clips.Selected()].text;
-            if (text.empty()) return { "1  (empty clip)" };
+            if (preview.empty()) preview = "(empty)";
+            return preview;
+        }
+        //!
 
-            std::vector<std::string> rows;
+        /*!m
+            Append Global Mark Rows
+
+            Flattens the entire mark tree with folder-qualified row labels.
+        */
+        void AppendGlobalMarkRows(
+            const std::vector<mnemosyth::clips::MarkNode>& children,
+            std::vector<std::size_t>& path,
+            std::vector<std::string>& folders,
+            std::vector<ViewRow>& rows,
+            std::vector<std::vector<std::size_t>>& paths)
+        {
+            std::string parent = "/";
+            for (const auto& folder : folders)
+            {
+                parent += folder;
+                parent += "/";
+            }
+
+            for (std::size_t i = 0; i < children.size(); ++i)
+            {
+                const auto& child = children[i];
+                path.push_back(i);
+
+                if (child.kind == mnemosyth::clips::MarkNode::Kind::Folder)
+                {
+                    rows.push_back(
+                    {
+                        "> " + parent + child.name,
+                        child.name,
+                        ""
+                    });
+                    paths.push_back(path);
+
+                    folders.push_back(child.name);
+                    AppendGlobalMarkRows(
+                        child.children, path, folders, rows, paths);
+                    folders.pop_back();
+                }
+                else
+                {
+                    rows.push_back(
+                    {
+                        parent + " " + PreviewText(child.text),
+                        child.text,
+                        ""
+                    });
+                    paths.push_back(path);
+                }
+
+                path.pop_back();
+            }
+        }
+        //!
+
+        /*!m
+            Editor Rows
+
+            Renders the multiline clip editor with line numbers and a caret on
+            the active line.
+        */
+        std::vector<ViewRow> EditorRows(const AppState& state)
+        {
+            const std::string& text = state.editorText;
+            const std::size_t cursor = std::min(
+                state.editorCursor, text.size());
+            const std::size_t cursorLine = EditorLineIndex(text, cursor);
+
+            std::vector<ViewRow> rows;
             std::size_t lineNumber = 1;
             std::size_t start = 0;
 
             while (start <= text.size())
             {
                 const std::size_t end = text.find('\n', start);
-                std::string line = text.substr(
-                    start,
-                    end == std::string::npos ? std::string::npos : end - start);
+                const std::size_t contentEnd = end == std::string::npos
+                    ? text.size()
+                    : end;
+                const std::size_t lineEnd = contentEnd > start
+                    && text[contentEnd - 1] == '\r'
+                    ? contentEnd - 1
+                    : contentEnd;
+                const std::string searchLine = text.substr(
+                    start, lineEnd - start);
+                std::string line = searchLine;
 
-                if (!line.empty() && line.back() == '\r') line.pop_back();
+                if (lineNumber - 1 == cursorLine)
+                {
+                    const std::size_t column = cursor >= start
+                        ? std::min(cursor - start, line.size())
+                        : 0;
+                    line.insert(line.begin()
+                        + static_cast<std::ptrdiff_t>(column), '|');
+                }
 
                 rows.push_back(
-                    PadRight(std::to_string(lineNumber), 4) + " " + line);
+                {
+                    PadRight(std::to_string(lineNumber), 4) + " " + line,
+                    searchLine,
+                    ""
+                });
 
                 ++lineNumber;
                 if (end == std::string::npos) break;
@@ -69,39 +193,64 @@ namespace mnemosyth::app
         /*!m
             Config Rows
         */
-        std::vector<std::string> ConfigRows()
+        std::vector<ViewRow> ConfigRows()
         {
-            return
+            const std::vector<std::string> values =
             {
                 "Config editing is not implemented yet.",
                 "max_clips          (planned)",
                 "theme              (planned)",
                 "clipboard_monitor  enabled"
             };
+
+            std::vector<ViewRow> rows;
+            rows.reserve(values.size());
+
+            for (const auto& value : values)
+            {
+                rows.push_back({ value, value, "" });
+            }
+
+            return rows;
         }
         //!
 
         /*!m
             Help Rows
         */
-        std::vector<std::string> HelpRows(
+        std::vector<ViewRow> HelpRows(
             const std::vector<config::Keybinding>& bindings)
         {
-            std::vector<std::string> rows;
+            std::vector<ViewRow> rows;
 
             for (const auto& binding : bindings)
             {
                 if (binding.key == "-") continue;
 
+                const std::string keyText =
+                    binding.mode + " " + binding.key + " "
+                    + binding.command + " " + binding.operation;
+
                 rows.push_back(
+                {
                     PadRight(binding.mode, 7) + " "
-                    + PadRight(binding.key, 14) + " "
-                    + binding.description);
+                        + PadRight(binding.key, 14) + " "
+                        + binding.description,
+                    keyText + " " + binding.description,
+                    keyText
+                });
             }
 
-            if (rows.empty()) rows.push_back("No key bindings loaded.");
-
             return rows;
+        }
+        //!
+
+        /*!m
+            Empty Row
+        */
+        std::vector<std::string> EmptyRow(const char* message)
+        {
+            return { message };
         }
         //!
     }
@@ -109,74 +258,285 @@ namespace mnemosyth::app
     /*!m
         Refresh View
 
-        Builds the rows for the current mode and pushes them to the window.
+        Builds and filters the rows for the current mode and pushes them to the
+        window. Normal and pinned modes retain a map from visible rows back to
+        their storage indices; marks retain absolute tree paths so actions
+        target filtered and globally searched rows.
     */
     void RefreshView(AppState& state, WindowManager& window,
                      clips::ClipStore& clips,
                      const std::vector<config::Keybinding>& bindings)
     {
-        std::vector<std::string> rows;
-        std::size_t selected = 0;
+        std::vector<ViewRow> allRows;
+        std::vector<std::size_t> sources;
+        std::vector<std::vector<std::size_t>> sourcePaths;
+
+        const bool has_query = !state.searchQuery.empty();
+        const bool help_key_only = state.mode == mode::Mode::Help
+            && has_query
+            && state.searchQuery.front() == ':';
+        const bool marks_scoped = state.mode == mode::Mode::Marks
+            && has_query
+            && state.searchQuery.front() == ':';
+        const bool marks_global = state.mode == mode::Mode::Marks
+            && has_query
+            && !marks_scoped;
+
+        std::string query = state.searchQuery;
+        if (help_key_only || marks_scoped) query = query.substr(1);
 
         switch (state.mode)
         {
             case mode::Mode::Normal:
-                rows = clips.DisplayRows();
-                selected = clips.DisplaySelected();
+            {
+                const auto displayRows = clips.DisplayRows();
+                const auto& items = clips.Items();
+                sources.reserve(displayRows.size());
+
+                for (std::size_t i = 0; i < displayRows.size(); ++i)
+                {
+                    const std::size_t source = items.size() - 1 - i;
+                    sources.push_back(source);
+                    allRows.push_back(
+                    {
+                        displayRows[i],
+                        items[source].text,
+                        ""
+                    });
+                }
                 break;
+            }
 
             case mode::Mode::Insert:
-                rows = EditorRows(clips);
-                selected = 0;
+                allRows = EditorRows(state);
                 break;
 
             case mode::Mode::Marks:
-                rows =
+            {
+                if (marks_global)
                 {
-                    "Bookmarks are not implemented yet.",
-                    "Folders, subfolders, and bookmarked clips will appear here."
-                };
-                selected = state.viewSelected;
+                    std::vector<std::size_t> path;
+                    std::vector<std::string> folders;
+                    AppendGlobalMarkRows(
+                        clips.MarkRoot().children, path, folders,
+                        allRows, sourcePaths);
+                    break;
+                }
+
+                const auto& children = clips.MarkChildren();
+                const auto basePath = clips.MarkCurrentPath();
+                sourcePaths.reserve(children.size());
+
+                for (std::size_t i = 0; i < children.size(); ++i)
+                {
+                    const auto& child = children[i];
+
+                    if (child.kind == mnemosyth::clips::MarkNode::Kind::Folder)
+                    {
+                        allRows.push_back(
+                        {
+                            "> " + child.name,
+                            child.name,
+                            ""
+                        });
+                    }
+                    else
+                    {
+                        allRows.push_back(
+                        {
+                            PreviewText(child.text),
+                            child.text,
+                            ""
+                        });
+                    }
+
+                    auto path = basePath;
+                    path.push_back(i);
+                    sourcePaths.push_back(std::move(path));
+                }
                 break;
+            }
 
             case mode::Mode::Pinned:
-                rows = clips.PinnedDisplayRows();
-                if (rows.empty()) rows.push_back("No pinned clips.");
-                selected = state.viewSelected;
+            {
+                const auto displayRows = clips.PinnedDisplayRows();
+                const auto& items = clips.Items();
+                std::size_t row = 0;
+                sources.reserve(displayRows.size());
+
+                for (std::size_t i = items.size(); i > 0; --i)
+                {
+                    const std::size_t source = i - 1;
+                    if (!items[source].pinned) continue;
+
+                    sources.push_back(source);
+                    allRows.push_back(
+                    {
+                        displayRows[row++],
+                        items[source].text,
+                        ""
+                    });
+                }
                 break;
+            }
 
             case mode::Mode::Config:
-                rows = ConfigRows();
-                selected = state.viewSelected;
+                allRows = ConfigRows();
                 break;
 
             case mode::Mode::Help:
-                rows = HelpRows(bindings);
-                selected = state.viewSelected;
+                allRows = HelpRows(bindings);
                 break;
         }
 
-        state.viewCount = rows.size();
+        std::vector<ViewRow> filteredRows;
+        std::vector<std::size_t> filteredSources;
+        std::vector<std::vector<std::size_t>> filteredSourcePaths;
 
-        if (state.viewCount == 0)
+        for (std::size_t i = 0; i < allRows.size(); ++i)
         {
-            state.viewSelected = 0;
+            const auto& row = allRows[i];
+            const std::string& searchable = help_key_only
+                ? row.keyText
+                : row.searchText;
+
+            if (!MatchesSearch(searchable, query)) continue;
+
+            filteredRows.push_back(row);
+            if (i < sources.size()) filteredSources.push_back(sources[i]);
+            if (i < sourcePaths.size())
+            {
+                filteredSourcePaths.push_back(sourcePaths[i]);
+            }
         }
-        else if (state.viewSelected >= state.viewCount)
-        {
-            state.viewSelected = state.viewCount - 1;
-        }
+
+        state.clipIndices.clear();
+        state.pinnedIndices.clear();
+        state.markPaths.clear();
 
         if (state.mode == mode::Mode::Normal)
         {
-            selected = clips.DisplaySelected();
+            state.clipIndices = filteredSources;
         }
-        else if (state.mode != mode::Mode::Insert)
+        else if (state.mode == mode::Mode::Pinned)
+        {
+            state.pinnedIndices = filteredSources;
+        }
+        else if (state.mode == mode::Mode::Marks)
+        {
+            state.markPaths = filteredSourcePaths;
+        }
+
+        std::vector<std::string> rows;
+        rows.reserve(filteredRows.size());
+
+        for (const auto& row : filteredRows)
+        {
+            rows.push_back(row.text);
+        }
+
+        if (rows.empty())
+        {
+            if (has_query)
+            {
+                rows = EmptyRow("No matches.");
+            }
+            else
+            {
+                switch (state.mode)
+                {
+                    case mode::Mode::Normal:
+                        break;
+
+                    case mode::Mode::Insert:
+                        rows = EmptyRow("No clip selected.");
+                        break;
+
+                    case mode::Mode::Marks:
+                        rows = EmptyRow("No marks.");
+                        break;
+
+                    case mode::Mode::Pinned:
+                        rows = EmptyRow("No pinned clips.");
+                        break;
+
+                    case mode::Mode::Config:
+                        rows = EmptyRow("No settings.");
+                        break;
+
+                    case mode::Mode::Help:
+                        rows = EmptyRow("No key bindings loaded.");
+                        break;
+                }
+            }
+        }
+
+        state.viewCount = filteredRows.size();
+
+        std::size_t selected = 0;
+
+        if (state.mode == mode::Mode::Normal)
+        {
+            selected = has_query ? state.viewSelected : clips.DisplaySelected();
+        }
+        else if (state.mode == mode::Mode::Insert)
+        {
+            const std::size_t cursor = std::min(
+                state.editorCursor, state.editorText.size());
+            selected = EditorLineIndex(state.editorText, cursor);
+        }
+        else
         {
             selected = state.viewSelected;
         }
 
-        window.setMode(mode::ModeName(state.mode));
+        if (state.viewCount == 0)
+        {
+            state.viewSelected = 0;
+            selected = 0;
+        }
+        else
+        {
+            selected = std::min(selected, state.viewCount - 1);
+            state.viewSelected = selected;
+        }
+
+        if (state.mode == mode::Mode::Normal
+            && state.viewSelected < state.clipIndices.size())
+        {
+            clips.SelectStorage(state.clipIndices[state.viewSelected]);
+        }
+
+        std::string searchLabel;
+        if (state.prompt == PromptKind::NewMarkFolder)
+        {
+            searchLabel = "New folder: " + state.promptText + "_";
+        }
+        else if (state.searchActive || has_query)
+        {
+            searchLabel = "/" + state.searchQuery;
+            if (state.searchActive) searchLabel += "_";
+        }
+
+        std::string modeLabel = mode::ModeName(state.mode);
+        if (state.mode == mode::Mode::Marks)
+        {
+            modeLabel += " " + clips.MarkPath();
+        }
+        else if (state.mode == mode::Mode::Insert)
+        {
+            const std::size_t cursor = std::min(
+                state.editorCursor, state.editorText.size());
+            const std::size_t line = EditorLineIndex(state.editorText, cursor)
+                                   + 1;
+            const std::size_t column = cursor
+                - EditorLineStart(state.editorText, cursor) + 1;
+            modeLabel += " " + std::to_string(line) + ":"
+                       + std::to_string(column);
+        }
+
+        window.setMode(modeLabel);
+        window.setSearch(searchLabel);
         window.setList(std::move(rows), selected);
     }
     //!
