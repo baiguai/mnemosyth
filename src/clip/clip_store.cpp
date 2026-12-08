@@ -503,7 +503,7 @@ namespace mnemosyth::clips
     void ClipStore::SelectFirst()
     {
         if (clips_.empty()) return;
-        selected_ = 0;
+        selected_ = clips_.size() - 1;
     }
     //!
 
@@ -515,7 +515,136 @@ namespace mnemosyth::clips
     void ClipStore::SelectLast()
     {
         if (clips_.empty()) return;
-        selected_ = clips_.size() - 1;
+        selected_ = 0;
+    }
+    //!
+
+    /*!m
+        Pinned Clip Count
+    */
+    std::size_t ClipStore::PinnedCount() const
+    {
+        std::size_t count = 0;
+        for (const auto& clip : clips_)
+        {
+            if (clip.pinned) ++count;
+        }
+
+        return count;
+    }
+    //!
+
+    /*!m
+        Pin Selected Clip
+
+        Marks the currently selected clip as pinned and persists the vault.
+    */
+    bool ClipStore::PinSelected(std::string& error)
+    {
+        if (clips_.empty()) return true;
+        if (selected_ >= clips_.size()) return true;
+        if (clips_[selected_].pinned) return true;
+
+        clips_[selected_].pinned = true;
+        if (!Save(error))
+        {
+            clips_[selected_].pinned = false;
+            return false;
+        }
+
+        return true;
+    }
+    //!
+
+    /*!m
+        Delete Selected Clip
+
+        Deletes the currently selected clip regardless of its pinned state.
+    */
+    bool ClipStore::DeleteSelected(std::string& error)
+    {
+        if (clips_.empty() || selected_ >= clips_.size()) return true;
+
+        const std::size_t clipIndex = selected_;
+        const std::size_t previousSelected = selected_;
+        Clip removed = clips_[clipIndex];
+
+        clips_.erase(clips_.begin() + static_cast<std::ptrdiff_t>(clipIndex));
+
+        if (clips_.empty())
+        {
+            selected_ = 0;
+        }
+        else if (clipIndex > 0)
+        {
+            selected_ = clipIndex - 1;
+        }
+        else
+        {
+            selected_ = 0;
+        }
+
+        if (!Save(error))
+        {
+            clips_.insert(
+                clips_.begin() + static_cast<std::ptrdiff_t>(clipIndex),
+                std::move(removed));
+            selected_ = previousSelected;
+            return false;
+        }
+
+        return true;
+    }
+    //!
+
+    /*!m
+        Delete Pinned Clip At Display Index
+
+        Deletes the pinned clip at the given newest-first pinned display index.
+    */
+    bool ClipStore::DeletePinnedAtDisplayIndex(std::size_t displayIndex,
+                                               std::string& error)
+    {
+        std::vector<std::size_t> pinnedIndices;
+        pinnedIndices.reserve(clips_.size());
+
+        for (std::size_t i = clips_.size(); i > 0; --i)
+        {
+            const std::size_t index = i - 1;
+            if (clips_[index].pinned) pinnedIndices.push_back(index);
+        }
+
+        if (displayIndex >= pinnedIndices.size()) return true;
+
+        const std::size_t clipIndex = pinnedIndices[displayIndex];
+        const std::size_t previousSelected = selected_;
+        Clip removed = clips_[clipIndex];
+
+        clips_.erase(clips_.begin() + static_cast<std::ptrdiff_t>(clipIndex));
+
+        if (clips_.empty())
+        {
+            selected_ = 0;
+        }
+        else if (selected_ == clipIndex)
+        {
+            selected_ = (clipIndex < clips_.size()) ? clipIndex : (clips_.size() - 1);
+        }
+        else if (selected_ > clipIndex)
+        {
+            --selected_;
+        }
+
+        if (!Save(error))
+        {
+            clips_.insert(
+                clips_.begin() + static_cast<std::ptrdiff_t>(clipIndex),
+                std::move(removed));
+            selected_ = previousSelected;
+            return false;
+        }
+
+        return true;
     }
     //!
 }

@@ -132,6 +132,8 @@ namespace
                 return "Esc";
             case XK_question:
                 return "?";
+            case XK_apostrophe:
+                return "'";
             default:
                 return nullptr;
         }

@@ -1,4 +1,6 @@
 #include "operations.hpp"
+
+#include <iostream>
 #include "../app/app_state.hpp"
 #include "../clip/clip_store.hpp"
 #include "../mode/mode.hpp"
@@ -39,6 +41,44 @@ namespace mnemosyth::operations
         operations["mode_config"] = [setMode] { setMode(mode::Mode::Config); };
         operations["mode_help"] = [setMode] { setMode(mode::Mode::Help); };
 
+        operations["pin_selected"] = [&clips]
+        {
+            std::string error;
+            if (!clips.PinSelected(error))
+            {
+                std::cerr << "Cannot pin clip: " << error << "\n";
+            }
+        };
+
+        operations["delete_selected"] = [&clips]
+        {
+            std::string error;
+            if (!clips.DeleteSelected(error))
+            {
+                std::cerr << "Cannot delete clip: " << error << "\n";
+            }
+        };
+
+        operations["delete_selected_pinned"] = [&state, &clips]
+        {
+            std::string error;
+            if (!clips.DeletePinnedAtDisplayIndex(state.viewSelected, error))
+            {
+                std::cerr << "Cannot delete pinned clip: " << error << "\n";
+                return;
+            }
+
+            const std::size_t remaining = clips.PinnedCount();
+            if (remaining == 0)
+            {
+                state.viewSelected = 0;
+            }
+            else if (state.viewSelected >= remaining)
+            {
+                state.viewSelected = remaining - 1;
+            }
+        };
+
         operations["select_next"] = [&state, &clips]
         {
             switch (state.mode)
@@ -74,7 +114,7 @@ namespace mnemosyth::operations
                 case mode::Mode::Marks:
                 case mode::Mode::Config:
                 case mode::Mode::Help:
-                    state.viewSelected = 0;
+                    if (state.viewSelected > 0) --state.viewSelected;
                     break;
 
                 case mode::Mode::Insert:
@@ -94,7 +134,7 @@ namespace mnemosyth::operations
                 case mode::Mode::Marks:
                 case mode::Mode::Config:
                 case mode::Mode::Help:
-                    if (state.viewSelected > 0) --state.viewSelected;
+                    state.viewSelected = 0;
                     break;
 
                 case mode::Mode::Insert:
