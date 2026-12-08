@@ -2,6 +2,7 @@
 
 #include <iostream>
 #include "../app/app_state.hpp"
+#include "../app/editor.hpp"
 #include "../clip/clip_store.hpp"
 #include "../mode/mode.hpp"
 #include "../window/window_manager.hpp"
@@ -39,14 +40,72 @@ namespace mnemosyth::operations
             state.markPaths.clear();
             state.prompt = app::PromptKind::None;
             state.promptText.clear();
+            state.editorClipId = { };
+            state.editorText.clear();
+            state.editorCursor = 0;
+        };
+
+        auto editorTargetIndex = [&state, &clips]() -> std::size_t
+        {
+            const auto& items = clips.Items();
+            for (std::size_t i = 0; i < items.size(); ++i)
+            {
+                if (items[i].id == state.editorClipId) return i;
+            }
+
+            return items.size();
         };
 
         operations["mode_normal"] = [setMode] { setMode(mode::Mode::Normal); };
-        operations["mode_insert"] = [setMode] { setMode(mode::Mode::Insert); };
+        operations["mode_insert"] = [&state, &clips, setMode]
+        {
+            const auto& items = clips.Items();
+            const std::size_t index = clips.Selected();
+            if (index >= items.size()) return;
+
+            setMode(mode::Mode::Insert);
+            state.editorClipId = items[index].id;
+            state.editorText = app::NormalizeEditorText(items[index].text);
+            state.editorCursor = state.editorText.size();
+        };
         operations["mode_marks"] = [setMode] { setMode(mode::Mode::Marks); };
         operations["mode_pinned"] = [setMode] { setMode(mode::Mode::Pinned); };
         operations["mode_config"] = [setMode] { setMode(mode::Mode::Config); };
         operations["mode_help"] = [setMode] { setMode(mode::Mode::Help); };
+
+        operations["editor_cancel"] = [&state, &clips, setMode,
+                                       editorTargetIndex]
+        {
+            if (state.mode != mode::Mode::Insert) return;
+
+            const std::size_t index = editorTargetIndex();
+            if (index < clips.Items().size()) clips.SelectStorage(index);
+
+            setMode(mode::Mode::Normal);
+        };
+
+        operations["editor_apply"] = [&state, &clips, setMode,
+                                      editorTargetIndex]
+        {
+            if (state.mode != mode::Mode::Insert) return;
+
+            const std::size_t index = editorTargetIndex();
+            if (index >= clips.Items().size())
+            {
+                setMode(mode::Mode::Normal);
+                return;
+            }
+
+            std::string error;
+            if (!clips.UpdateAt(index, state.editorText, error))
+            {
+                std::cerr << "Cannot update clip: " << error << "\n";
+                return;
+            }
+
+            clips.SelectStorage(index);
+            setMode(mode::Mode::Normal);
+        };
 
         operations["search_start"] = [&state]
         {

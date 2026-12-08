@@ -519,6 +519,30 @@ namespace mnemosyth::clips
     //!
 
     /*!m
+        Update Clip At Index
+
+        Replaces the text of a clip and persists the vault. The clip identity,
+        pin state, and creation time are preserved.
+    */
+    bool ClipStore::UpdateAt(std::size_t clipIndex, std::string text,
+                             std::string& error)
+    {
+        if (clipIndex >= clips_.size()) return true;
+
+        std::string previous = clips_[clipIndex].text;
+        clips_[clipIndex].text = std::move(text);
+
+        if (!Save(error))
+        {
+            clips_[clipIndex].text = std::move(previous);
+            return false;
+        }
+
+        return true;
+    }
+    //!
+
+    /*!m
         Build Display Rows
     */
     std::vector<std::string> ClipStore::BuildDisplayRows(bool pinnedOnly) const

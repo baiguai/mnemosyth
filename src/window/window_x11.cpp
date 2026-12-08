@@ -153,21 +153,35 @@ namespace
         KeySym sym = NoSymbol;
         XLookupString(&event.xkey, buffer, sizeof(buffer), &sym, nullptr);
 
+        const bool control =
+            (event.xkey.state & ControlMask) != 0;
+        std::string token;
+
         if (const char* key = ConfigKeyName(sym))
         {
-            return key;
+            token = key;
         }
-
-        const unsigned char character = static_cast<unsigned char>(buffer[0]);
-        if (character >= 0x20 && character <= 0x7e)
+        else
         {
-            return std::string(1, static_cast<char>(character));
+            const unsigned char character =
+                static_cast<unsigned char>(buffer[0]);
+            if (character >= 0x20 && character <= 0x7e)
+            {
+                token = std::string(1, static_cast<char>(character));
+            }
+            else
+            {
+                const char* name = XKeysymToString(sym);
+                if (name && *name != '\0') token = name;
+                else if (buffer[0] != '\0')
+                {
+                    token = std::string(1, buffer[0]);
+                }
+            }
         }
 
-        const char* name = XKeysymToString(sym);
-        if (name && *name != '\0') return name;
-        if (buffer[0] != '\0') return std::string(1, buffer[0]);
-        return {};
+        if (control && !token.empty()) token = "Ctrl+" + token;
+        return token;
     }
     //!
 
@@ -759,6 +773,68 @@ namespace
         }
 
         refresh();
+    }
+//!
+
+/*!m
+    Get Window Geometry
+
+    Returns the window's current root-relative position and size.
+*/
+    bool WindowManager::getGeometry(Geometry& geometry) const
+    {
+        if (!impl_ || !impl_->display || !impl_->window) return false;
+
+        XWindowAttributes attrs{};
+        if (!XGetWindowAttributes(
+                impl_->display, impl_->window, &attrs))
+        {
+            return false;
+        }
+
+        ::Window child { 0 };
+        int rootX = 0;
+        int rootY = 0;
+        if (!XTranslateCoordinates(
+                impl_->display, impl_->window, impl_->root, 0, 0,
+                &rootX, &rootY, &child))
+        {
+            return false;
+        }
+
+        if (attrs.width <= 0 || attrs.height <= 0) return false;
+
+        geometry.x = rootX;
+        geometry.y = rootY;
+        geometry.width = attrs.width;
+        geometry.height = attrs.height;
+        return true;
+    }
+//!
+
+/*!m
+    Set Window Geometry
+
+    Moves and resizes the window, keeping it within the visible screen bounds.
+*/
+    void WindowManager::setGeometry(const Geometry& geometry)
+    {
+        if (!impl_ || !impl_->display || !impl_->window) return;
+
+        const int screenWidth = DisplayWidth(impl_->display, impl_->screen);
+        const int screenHeight = DisplayHeight(impl_->display, impl_->screen);
+        const int width = std::max(1, std::min(geometry.width, screenWidth));
+        const int height = std::max(1, std::min(geometry.height, screenHeight));
+        const int visible = 50;
+
+        const int x = std::clamp(
+            geometry.x, -width + visible, screenWidth - visible);
+        const int y = std::clamp(
+            geometry.y, 0, screenHeight - visible);
+
+        XMoveResizeWindow(
+            impl_->display, impl_->window, x, y, width, height);
+        XFlush(impl_->display);
     }
 //!
 

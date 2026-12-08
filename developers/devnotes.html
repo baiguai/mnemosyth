@@ -1018,7 +1018,7 @@
               {
                 "id": "77889c87",
                 "title": "App State Struct",
-                "content": "App State Struct\n\n--------------------------------------------------------------------------------\n\nstruct AppState\n{\n    mnemosyth::mode::Mode mode { mnemosyth::mode::Mode::Normal };\n    std::size_t viewSelected { 0 };\n    std::size_t viewCount { 0 };\n    bool searchActive { false };\n    std::string searchQuery;\n    std::vector<std::size_t> clipIndices;\n    std::vector<std::size_t> pinnedIndices;\n    std::vector<std::vector<std::size_t>> markPaths;\n    PromptKind prompt { PromptKind::None };\n    std::string promptText;\n};",
+                "content": "App State Struct\n\n--------------------------------------------------------------------------------\n\nstruct AppState\n{\n    mnemosyth::mode::Mode mode { mnemosyth::mode::Mode::Normal };\n    std::size_t viewSelected { 0 };\n    std::size_t viewCount { 0 };\n    bool searchActive { false };\n    std::string searchQuery;\n    std::vector<std::size_t> clipIndices;\n    std::vector<std::size_t> pinnedIndices;\n    std::vector<std::vector<std::size_t>> markPaths;\n    PromptKind prompt { PromptKind::None };\n    std::string promptText;\n    std::array<unsigned char, 16> editorClipId { };\n    std::string editorText;\n    std::size_t editorCursor { 0 };\n};",
                 "children": [],
                 "expanded": false
               },
@@ -1054,7 +1054,7 @@
               {
                 "id": "ae763e36",
                 "title": "Editor Rows",
-                "content": "Editor Rows\n\nSignature: std::vector<ViewRow> EditorRows(const clips::ClipStore& clips)\nMethod: EditorRows\nReturns: std::vector<ViewRow>\nParameters:\n    clips const clips::ClipStore&\nCalls:\n    [PadRight]_Pad Right_\nCalled By:\n    [RefreshView]_Refresh View_",
+                "content": "Editor Rows\n\nRenders the multiline clip editor with line numbers and a caret on\nthe active line.\n\nSignature: std::vector<ViewRow> EditorRows(const AppState& state)\nMethod: EditorRows\nReturns: std::vector<ViewRow>\nParameters:\n    state const AppState&\nCalls:\n    [EditorLineIndex]_Editor Line Index_\n    [PadRight]_Pad Right_\nCalled By:\n    [RefreshView]_Refresh View_",
                 "children": [],
                 "expanded": false
               },
@@ -1089,7 +1089,7 @@
               {
                 "id": "943609ea",
                 "title": "Refresh View",
-                "content": "Refresh View\n\nBuilds and filters the rows for the current mode and pushes them to the\nwindow. Normal and pinned modes retain a map from visible rows back to\ntheir storage indices; marks retain absolute tree paths so actions\ntarget filtered and globally searched rows.\n\nSignature: void RefreshView(AppState& state, WindowManager& window, clips::ClipStore& clips, const std::vector<config::Keybinding>& bindings)\nMethod: RefreshView\nReturns: void\nParameters:\n    state    AppState&\n    window   WindowManager&\n    clips    clips::ClipStore&\n    bindings const std::vector<config::Keybinding>&\nCalls:\n    [AppendGlobalMarkRows]_Append Global Mark Rows_\n    [ConfigRows]_Config Rows_\n    [DisplayRows]_Display Clip Rows_\n    [PinnedDisplayRows]_Display Pinned Clip Rows_\n    [DisplaySelected]_Display Selected Clip_\n    [EditorRows]_Editor Rows_\n    [EmptyRow]_Empty Row_\n    [HelpRows]_Help Rows_\n    [MarkChildren]_Mark Children_\n    [MarkPath]_Mark Path_\n    [MatchesSearch]_Matches Search_\n    [ModeName]_Mode Name_\n    [PreviewText]_Preview Text_\n    [SelectStorage]_Select Storage Index_\n    [setList]_Set List Content_\n    [setMode]_Set Mode_\n    [setSearch]_Set Search Label_\nCalled By:\n    [main]_Main Method_",
+                "content": "Refresh View\n\nBuilds and filters the rows for the current mode and pushes them to the\nwindow. Normal and pinned modes retain a map from visible rows back to\ntheir storage indices; marks retain absolute tree paths so actions\ntarget filtered and globally searched rows.\n\nSignature: void RefreshView(AppState& state, WindowManager& window, clips::ClipStore& clips, const std::vector<config::Keybinding>& bindings)\nMethod: RefreshView\nReturns: void\nParameters:\n    state    AppState&\n    window   WindowManager&\n    clips    clips::ClipStore&\n    bindings const std::vector<config::Keybinding>&\nCalls:\n    [AppendGlobalMarkRows]_Append Global Mark Rows_\n    [ConfigRows]_Config Rows_\n    [DisplayRows]_Display Clip Rows_\n    [PinnedDisplayRows]_Display Pinned Clip Rows_\n    [DisplaySelected]_Display Selected Clip_\n    [EditorLineIndex]_Editor Line Index_\n    [EditorLineStart]_Editor Line Start_\n    [EditorRows]_Editor Rows_\n    [EmptyRow]_Empty Row_\n    [HelpRows]_Help Rows_\n    [MarkChildren]_Mark Children_\n    [MarkPath]_Mark Path_\n    [MatchesSearch]_Matches Search_\n    [ModeName]_Mode Name_\n    [PreviewText]_Preview Text_\n    [SelectStorage]_Select Storage Index_\n    [setList]_Set List Content_\n    [setMode]_Set Mode_\n    [setSearch]_Set Search Label_\nCalled By:\n    [main]_Main Method_",
                 "children": [],
                 "expanded": false
               },
@@ -1112,6 +1112,99 @@
                 "id": "937820a6",
                 "title": "Refresh View Forward Declaration",
                 "content": "Refresh View Forward Declaration\n\n--------------------------------------------------------------------------------\n\nvoid RefreshView(AppState& state, WindowManager& window,\n                 clips::ClipStore& clips,\n                 const std::vector<config::Keybinding>& bindings);",
+                "children": [],
+                "expanded": false
+              }
+            ],
+            "expanded": false
+          },
+          {
+            "id": "28858508",
+            "title": "editor.cpp",
+            "content": "",
+            "children": [
+              {
+                "id": "c283f84c",
+                "title": "Editor Line End",
+                "content": "Editor Line End\n\nReturns the cursor position at the end of the current line, excluding\nthe newline separator.\n\nSignature: std::size_t EditorLineEnd(const std::string& text, std::size_t cursor)\nMethod: EditorLineEnd\nReturns: std::size_t\nParameters:\n    text   const std::string&\n    cursor std::size_t\nCalls: (none found)\nCalled By:\n    [EditorMoveVertical]_Editor Move Vertical_\n    [HandleEditorKey]_Handle Editor Key_",
+                "children": [],
+                "expanded": false
+              },
+              {
+                "id": "1aa3eefa",
+                "title": "Editor Line Index",
+                "content": "Editor Line Index\n\nReturns the zero-based line containing the cursor.\n\nSignature: std::size_t EditorLineIndex(const std::string& text, std::size_t cursor)\nMethod: EditorLineIndex\nReturns: std::size_t\nParameters:\n    text   const std::string&\n    cursor std::size_t\nCalls: (none found)\nCalled By:\n    [EditorMoveVertical]_Editor Move Vertical_\n    [EditorRows]_Editor Rows_\n    [RefreshView]_Refresh View_",
+                "children": [],
+                "expanded": false
+              },
+              {
+                "id": "5a1b0974",
+                "title": "Editor Line Start",
+                "content": "Editor Line Start\n\nReturns the cursor position at the start of the current line.\n\nSignature: std::size_t EditorLineStart(const std::string& text, std::size_t cursor)\nMethod: EditorLineStart\nReturns: std::size_t\nParameters:\n    text   const std::string&\n    cursor std::size_t\nCalls: (none found)\nCalled By:\n    [EditorMoveVertical]_Editor Move Vertical_\n    [HandleEditorKey]_Handle Editor Key_\n    [RefreshView]_Refresh View_",
+                "children": [],
+                "expanded": false
+              },
+              {
+                "id": "0f981d4c",
+                "title": "Editor Move Vertical",
+                "content": "Editor Move Vertical\n\nMoves the cursor by a number of lines while preserving the column where\npossible.\n\nSignature: std::size_t EditorMoveVertical(const std::string& text, std::size_t cursor, std::ptrdiff_t lines)\nMethod: EditorMoveVertical\nReturns: std::size_t\nParameters:\n    text   const std::string&\n    cursor std::size_t\n    lines  std::ptrdiff_t\nCalls:\n    [EditorLineEnd]_Editor Line End_\n    [EditorLineIndex]_Editor Line Index_\n    [EditorLineStart]_Editor Line Start_\nCalled By:\n    [HandleEditorKey]_Handle Editor Key_",
+                "children": [],
+                "expanded": false
+              },
+              {
+                "id": "e2bb91c6",
+                "title": "Normalize Editor Text",
+                "content": "Normalize Editor Text\n\nConverts CRLF and lone CR line endings to LF for editing.\n\nSignature: std::string NormalizeEditorText(std::string text)\nMethod: NormalizeEditorText\nReturns: std::string\nParameters:\n    text std::string\nCalls: (none found)\nCalled By:\n    [RegisterOperations]_Register Operations_",
+                "children": [],
+                "expanded": false
+              }
+            ],
+            "expanded": false
+          },
+          {
+            "id": "154bf830",
+            "title": "editor.hpp",
+            "content": "",
+            "children": [
+              {
+                "id": "3145d89c",
+                "title": "Editor Line End",
+                "content": "Editor Line End\n\n!_method",
+                "children": [],
+                "expanded": false
+              },
+              {
+                "id": "565169ff",
+                "title": "Editor Line Index",
+                "content": "Editor Line Index\n\n!_method",
+                "children": [],
+                "expanded": false
+              },
+              {
+                "id": "a143649a",
+                "title": "Editor Line Start",
+                "content": "Editor Line Start\n\n!_method",
+                "children": [],
+                "expanded": false
+              },
+              {
+                "id": "b2e4b3ec",
+                "title": "Editor Move Vertical",
+                "content": "Editor Move Vertical\n\n!_method",
+                "children": [],
+                "expanded": false
+              },
+              {
+                "id": "ce1c8068",
+                "title": "Editor Page Lines",
+                "content": "Editor Page Lines\n\nNumber of lines moved by Page Up and Page Down in the clip editor.\n\nconstexpr std::size_t EditorPageLines = 10;",
+                "children": [],
+                "expanded": false
+              },
+              {
+                "id": "733cbd56",
+                "title": "Normalize Editor Text",
+                "content": "Normalize Editor Text\n\n!_method",
                 "children": [],
                 "expanded": false
               }
@@ -1183,14 +1276,14 @@
                 "expanded": false
               },
               {
-                "id": "d148e301",
+                "id": "fd37fbb8",
                 "title": "Add Mark Clip",
                 "content": "Add Mark Clip\n\nAdds a snapshot of the selected clip to the active mark folder.\n\nSignature: bool ClipStore::AddMarkClip(std::size_t clipIndex, std::string& error)\nMethod: AddMarkClip\nReturns: bool ClipStore\nParameters:\n    clipIndex std::size_t\n    error     std::string&\nCalls:\n    [CurrentMarkFolder]_Current Mark Folder_\n    [CurrentMarkFolder]_Current Mark Folder Const_\n    [Save]_Save Encrypted Vault_\nCalled By:\n    [RegisterOperations]_Register Operations_",
                 "children": [],
                 "expanded": false
               },
               {
-                "id": "fd37fbb8",
+                "id": "77eeadf2",
                 "title": "Add Mark Folder",
                 "content": "Add Mark Folder\n\nCreates a folder in the active mark folder.\n\nSignature: bool ClipStore::AddMarkFolder(const std::string& name, std::string& error)\nMethod: AddMarkFolder\nReturns: bool ClipStore\nParameters:\n    name  const std::string&\n    error std::string&\nCalls:\n    [CurrentMarkFolder]_Current Mark Folder_\n    [CurrentMarkFolder]_Current Mark Folder Const_\n    [Save]_Save Encrypted Vault_\nCalled By:\n    [RegisterOperations]_Register Operations_",
                 "children": [],
@@ -1225,7 +1318,7 @@
                 "expanded": false
               },
               {
-                "id": "d224749f",
+                "id": "eabfdc62",
                 "title": "Build Display Rows",
                 "content": "Build Display Rows\n\nSignature: std::vector<std::string> ClipStore::BuildDisplayRows(bool pinnedOnly) const\nMethod: BuildDisplayRows\nReturns: std::vector<std::string> ClipStore\nQualifiers: const\nParameters:\n    pinnedOnly bool\nCalls: (none found)\nCalled By:\n    [DisplayRows]_Display Clip Rows_\n    [PinnedDisplayRows]_Display Pinned Clip Rows_",
                 "children": [],
@@ -1246,84 +1339,84 @@
                 "expanded": false
               },
               {
-                "id": "0d84d484",
+                "id": "c3c8c00f",
                 "title": "Current Mark Folder",
                 "content": "Current Mark Folder\n\nReturns the folder at the active mark path.\n\nSignature: MarkNode* ClipStore::CurrentMarkFolder()\nMethod: CurrentMarkFolder\nReturns: MarkNode* ClipStore\nCalls: (none found)\nCalled By:\n    [AddMarkClip]_Add Mark Clip_\n    [AddMarkFolder]_Add Mark Folder_\n    [DeleteMarkAt]_Delete Mark At_\n    [EnterMarkFolder]_Enter Mark Folder_\n    [MarkChildren]_Mark Children_",
                 "children": [],
                 "expanded": false
               },
               {
-                "id": "c3c8c00f",
+                "id": "0797c766",
                 "title": "Current Mark Folder Const",
                 "content": "Current Mark Folder Const\n\nSignature: const MarkNode* ClipStore::CurrentMarkFolder() const\nMethod: CurrentMarkFolder\nReturns: const MarkNode* ClipStore\nQualifiers: const\nCalls: (none found)\nCalled By:\n    [AddMarkClip]_Add Mark Clip_\n    [AddMarkFolder]_Add Mark Folder_\n    [DeleteMarkAt]_Delete Mark At_\n    [EnterMarkFolder]_Enter Mark Folder_\n    [MarkChildren]_Mark Children_",
                 "children": [],
                 "expanded": false
               },
               {
-                "id": "5ecb1edd",
+                "id": "0990bf42",
                 "title": "Delete Clip At Index",
                 "content": "Delete Clip At Index\n\nDeletes the clip at the given storage index regardless of its pinned\nstate.\n\nSignature: bool ClipStore::DeleteAt(std::size_t clipIndex, std::string& error)\nMethod: DeleteAt\nReturns: bool ClipStore\nParameters:\n    clipIndex std::size_t\n    error     std::string&\nCalls:\n    [Save]_Save Encrypted Vault_\nCalled By:\n    [DeleteSelected]_Delete Selected Clip_\n    [RegisterOperations]_Register Operations_",
                 "children": [],
                 "expanded": false
               },
               {
-                "id": "6a18fc49",
+                "id": "5b06d0ee",
                 "title": "Delete Mark At",
                 "content": "Delete Mark At\n\nDeletes a clip or folder child recursively from the active mark folder.\n\nSignature: bool ClipStore::DeleteMarkAt(std::size_t childIndex, std::string& error)\nMethod: DeleteMarkAt\nReturns: bool ClipStore\nParameters:\n    childIndex std::size_t\n    error      std::string&\nCalls:\n    [CurrentMarkFolder]_Current Mark Folder_\n    [CurrentMarkFolder]_Current Mark Folder Const_\n    [Save]_Save Encrypted Vault_\nCalled By: (none found)",
                 "children": [],
                 "expanded": false
               },
               {
-                "id": "0b5e6293",
+                "id": "d4293d53",
                 "title": "Delete Mark Path",
                 "content": "Delete Mark Path\n\nDeletes the node at an absolute mark path, including folder children.\nAlso keeps the active folder path valid after sibling index shifts.\n\nSignature: bool ClipStore::DeleteMarkPath(const std::vector<std::size_t>& path, std::string& error)\nMethod: DeleteMarkPath\nReturns: bool ClipStore\nParameters:\n    path  const std::vector<std::size_t>&\n    error std::string&\nCalls:\n    [Save]_Save Encrypted Vault_\nCalled By:\n    [RegisterOperations]_Register Operations_",
                 "children": [],
                 "expanded": false
               },
               {
-                "id": "08bc9131",
+                "id": "0d84d484",
                 "title": "Delete Pinned Clip At Display Index",
                 "content": "Delete Pinned Clip At Display Index\n\nDeletes the pinned clip at the given newest-first pinned display index.\n\nSignature: bool ClipStore::DeletePinnedAtDisplayIndex(std::size_t displayIndex, std::string& error)\nMethod: DeletePinnedAtDisplayIndex\nReturns: bool ClipStore\nParameters:\n    displayIndex std::size_t\n    error        std::string&\nCalls:\n    [Save]_Save Encrypted Vault_\nCalled By: (none found)",
                 "children": [],
                 "expanded": false
               },
               {
-                "id": "0990bf42",
+                "id": "08bc9131",
                 "title": "Delete Selected Clip",
                 "content": "Delete Selected Clip\n\nDeletes the currently selected clip regardless of its pinned state.\n\nSignature: bool ClipStore::DeleteSelected(std::string& error)\nMethod: DeleteSelected\nReturns: bool ClipStore\nParameters:\n    error std::string&\nCalls:\n    [DeleteAt]_Delete Clip At Index_\nCalled By: (none found)",
                 "children": [],
                 "expanded": false
               },
               {
-                "id": "eabfdc62",
+                "id": "1413ced5",
                 "title": "Display Clip Rows",
                 "content": "Display Clip Rows\n\nSignature: std::vector<std::string> ClipStore::DisplayRows() const\nMethod: DisplayRows\nReturns: std::vector<std::string> ClipStore\nQualifiers: const\nCalls:\n    [BuildDisplayRows]_Build Display Rows_\nCalled By:\n    [RefreshView]_Refresh View_",
                 "children": [],
                 "expanded": false
               },
               {
-                "id": "1413ced5",
+                "id": "119fd7fe",
                 "title": "Display Pinned Clip Rows",
                 "content": "Display Pinned Clip Rows\n\nSignature: std::vector<std::string> ClipStore::PinnedDisplayRows() const\nMethod: PinnedDisplayRows\nReturns: std::vector<std::string> ClipStore\nQualifiers: const\nCalls:\n    [BuildDisplayRows]_Build Display Rows_\nCalled By:\n    [RefreshView]_Refresh View_",
                 "children": [],
                 "expanded": false
               },
               {
-                "id": "119fd7fe",
+                "id": "9208f227",
                 "title": "Display Selected Clip",
                 "content": "Display Selected Clip\n\nReturns the selected index in newest-first display order.\n\nSignature: std::size_t ClipStore::DisplaySelected() const\nMethod: DisplaySelected\nReturns: std::size_t ClipStore\nQualifiers: const\nCalls: (none found)\nCalled By:\n    [RefreshView]_Refresh View_",
                 "children": [],
                 "expanded": false
               },
               {
-                "id": "77eeadf2",
+                "id": "c9cbaf6e",
                 "title": "Enter Mark Folder",
                 "content": "Enter Mark Folder\n\nMoves into the selected folder child, if it is a folder.\n\nSignature: bool ClipStore::EnterMarkFolder(std::size_t childIndex, std::string& error)\nMethod: EnterMarkFolder\nReturns: bool ClipStore\nParameters:\n    childIndex std::size_t\n    error      std::string&\nCalls:\n    [CurrentMarkFolder]_Current Mark Folder_\n    [CurrentMarkFolder]_Current Mark Folder Const_\nCalled By: (none found)",
                 "children": [],
                 "expanded": false
               },
               {
-                "id": "2a0a4d10",
+                "id": "0b5e6293",
                 "title": "Enter Mark Path",
                 "content": "Enter Mark Path\n\nMoves directly to an absolute folder path.\n\nSignature: bool ClipStore::EnterMarkPath(const std::vector<std::size_t>& path)\nMethod: EnterMarkPath\nReturns: bool ClipStore\nParameters:\n    path const std::vector<std::size_t>&\nCalls:\n    [MarkNodeAt]_Mark Node At_\nCalled By:\n    [RegisterOperations]_Register Operations_",
                 "children": [],
@@ -1337,21 +1430,21 @@
                 "expanded": false
               },
               {
-                "id": "0797c766",
+                "id": "cdf29385",
                 "title": "Mark Children",
                 "content": "Mark Children\n\nReturns the children of the active mark folder.\n\nSignature: const std::vector<MarkNode>& ClipStore::MarkChildren() const\nMethod: MarkChildren\nReturns: const std::vector<MarkNode>& ClipStore\nQualifiers: const\nCalls:\n    [CurrentMarkFolder]_Current Mark Folder_\n    [CurrentMarkFolder]_Current Mark Folder Const_\nCalled By:\n    [RefreshView]_Refresh View_\n    [RegisterOperations]_Register Operations_",
                 "children": [],
                 "expanded": false
               },
               {
-                "id": "cdf29385",
+                "id": "2a0a4d10",
                 "title": "Mark Node At",
                 "content": "Mark Node At\n\nReturns the node at an absolute mark path, or null when the path is\ninvalid.\n\nSignature: const MarkNode* ClipStore::MarkNodeAt( const std::vector<std::size_t>& path) const\nMethod: MarkNodeAt\nReturns: const MarkNode* ClipStore\nQualifiers: const\nParameters:\n    path const std::vector<std::size_t>&\nCalls: (none found)\nCalled By:\n    [EnterMarkPath]_Enter Mark Path_\n    [RegisterOperations]_Register Operations_",
                 "children": [],
                 "expanded": false
               },
               {
-                "id": "d4293d53",
+                "id": "d148e301",
                 "title": "Mark Path",
                 "content": "Mark Path\n\nReturns a slash-delimited path to the active mark folder.\n\nSignature: std::string ClipStore::MarkPath() const\nMethod: MarkPath\nReturns: std::string ClipStore\nQualifiers: const\nCalls: (none found)\nCalled By:\n    [RefreshView]_Refresh View_\n    [RegisterOperations]_Register Operations_",
                 "children": [],
@@ -1365,28 +1458,28 @@
                 "expanded": false
               },
               {
-                "id": "c9cbaf6e",
+                "id": "6a18fc49",
                 "title": "Parent Mark Folder",
                 "content": "Parent Mark Folder\n\nMoves out of the active mark folder, when possible.\n\nSignature: void ClipStore::ParentMarkFolder()\nMethod: ParentMarkFolder\nReturns: void ClipStore\nCalls: (none found)\nCalled By:\n    [RegisterOperations]_Register Operations_",
                 "children": [],
                 "expanded": false
               },
               {
-                "id": "60ea4ebf",
+                "id": "4b901c81",
                 "title": "Pin Clip At Index",
                 "content": "Pin Clip At Index\n\nMarks the clip at the given storage index as pinned and persists it.\n\nSignature: bool ClipStore::PinAt(std::size_t clipIndex, std::string& error)\nMethod: PinAt\nReturns: bool ClipStore\nParameters:\n    clipIndex std::size_t\n    error     std::string&\nCalls:\n    [Save]_Save Encrypted Vault_\nCalled By:\n    [PinSelected]_Pin Selected Clip_\n    [RegisterOperations]_Register Operations_",
                 "children": [],
                 "expanded": false
               },
               {
-                "id": "4b901c81",
+                "id": "5ecb1edd",
                 "title": "Pin Selected Clip",
                 "content": "Pin Selected Clip\n\nMarks the currently selected clip as pinned and persists the vault.\n\nSignature: bool ClipStore::PinSelected(std::string& error)\nMethod: PinSelected\nReturns: bool ClipStore\nParameters:\n    error std::string&\nCalls:\n    [PinAt]_Pin Clip At Index_\nCalled By: (none found)",
                 "children": [],
                 "expanded": false
               },
               {
-                "id": "c5a5ea37",
+                "id": "60ea4ebf",
                 "title": "Pinned Clip Count",
                 "content": "Pinned Clip Count\n\nSignature: std::size_t ClipStore::PinnedCount() const\nMethod: PinnedCount\nReturns: std::size_t ClipStore\nQualifiers: const\nCalls: (none found)\nCalled By: (none found)",
                 "children": [],
@@ -1430,42 +1523,49 @@
               {
                 "id": "40c3817a",
                 "title": "Save Encrypted Vault",
-                "content": "Save Encrypted Vault\n\nSignature: bool ClipStore::Save(std::string& error)\nMethod: Save\nReturns: bool ClipStore\nParameters:\n    error std::string&\nCalls:\n    [AppendMagic]_Append Magic Marker_\n    [AppendMarkNode]_Append Mark Node_\n    [AppendU32]_Append Unsigned Integer_\n    [AppendU64]_Append Unsigned Long Integer_\n    [Encrypt]_Encrypt Plain Text_\n    [WriteFileAtomic]_Write Binary File Atomically_\nCalled By:\n    [Add]_Add Clip_\n    [AddMarkClip]_Add Mark Clip_\n    [AddMarkFolder]_Add Mark Folder_\n    [DeleteAt]_Delete Clip At Index_\n    [DeleteMarkAt]_Delete Mark At_\n    [DeleteMarkPath]_Delete Mark Path_\n    [DeletePinnedAtDisplayIndex]_Delete Pinned Clip At Display Index_\n    [Open]_Open Encrypted Clip Store_\n    [PinAt]_Pin Clip At Index_",
+                "content": "Save Encrypted Vault\n\nSignature: bool ClipStore::Save(std::string& error)\nMethod: Save\nReturns: bool ClipStore\nParameters:\n    error std::string&\nCalls:\n    [AppendMagic]_Append Magic Marker_\n    [AppendMarkNode]_Append Mark Node_\n    [AppendU32]_Append Unsigned Integer_\n    [AppendU64]_Append Unsigned Long Integer_\n    [Encrypt]_Encrypt Plain Text_\n    [WriteFileAtomic]_Write Binary File Atomically_\nCalled By:\n    [Add]_Add Clip_\n    [AddMarkClip]_Add Mark Clip_\n    [AddMarkFolder]_Add Mark Folder_\n    [DeleteAt]_Delete Clip At Index_\n    [DeleteMarkAt]_Delete Mark At_\n    [DeleteMarkPath]_Delete Mark Path_\n    [DeletePinnedAtDisplayIndex]_Delete Pinned Clip At Display Index_\n    [Open]_Open Encrypted Clip Store_\n    [PinAt]_Pin Clip At Index_\n    [UpdateAt]_Update Clip At Index_",
                 "children": [],
                 "expanded": false
               },
               {
-                "id": "59683949",
+                "id": "e2d69697",
                 "title": "Select First Clip",
                 "content": "Select First Clip\n\nMoves up to the newest clip.\n\nSignature: void ClipStore::SelectFirst()\nMethod: SelectFirst\nReturns: void ClipStore\nCalls: (none found)\nCalled By:\n    [RegisterOperations]_Register Operations_",
                 "children": [],
                 "expanded": false
               },
               {
-                "id": "e2d69697",
+                "id": "b6c0f36e",
                 "title": "Select Last Clip",
                 "content": "Select Last Clip\n\nMoves down to the oldest clip.\n\nSignature: void ClipStore::SelectLast()\nMethod: SelectLast\nReturns: void ClipStore\nCalls: (none found)\nCalled By:\n    [RegisterOperations]_Register Operations_",
                 "children": [],
                 "expanded": false
               },
               {
-                "id": "9208f227",
+                "id": "1ecd10ee",
                 "title": "Select Next Clip",
                 "content": "Select Next Clip\n\nMoves down the newest-first display, toward older clips.\n\nSignature: void ClipStore::SelectNext()\nMethod: SelectNext\nReturns: void ClipStore\nCalls: (none found)\nCalled By:\n    [RegisterOperations]_Register Operations_",
                 "children": [],
                 "expanded": false
               },
               {
-                "id": "1ecd10ee",
+                "id": "59683949",
                 "title": "Select Previous Clip",
                 "content": "Select Previous Clip\n\nMoves up the newest-first display, toward newer clips.\n\nSignature: void ClipStore::SelectPrevious()\nMethod: SelectPrevious\nReturns: void ClipStore\nCalls: (none found)\nCalled By:\n    [RegisterOperations]_Register Operations_",
                 "children": [],
                 "expanded": false
               },
               {
-                "id": "b6c0f36e",
+                "id": "c5a5ea37",
                 "title": "Select Storage Index",
-                "content": "Select Storage Index\n\nSignature: void ClipStore::SelectStorage(std::size_t clipIndex)\nMethod: SelectStorage\nReturns: void ClipStore\nParameters:\n    clipIndex std::size_t\nCalls: (none found)\nCalled By:\n    [RefreshView]_Refresh View_",
+                "content": "Select Storage Index\n\nSignature: void ClipStore::SelectStorage(std::size_t clipIndex)\nMethod: SelectStorage\nReturns: void ClipStore\nParameters:\n    clipIndex std::size_t\nCalls: (none found)\nCalled By:\n    [RefreshView]_Refresh View_\n    [RegisterOperations]_Register Operations_",
+                "children": [],
+                "expanded": false
+              },
+              {
+                "id": "d224749f",
+                "title": "Update Clip At Index",
+                "content": "Update Clip At Index\n\nReplaces the text of a clip and persists the vault. The clip identity,\npin state, and creation time are preserved.\n\nSignature: bool ClipStore::UpdateAt(std::size_t clipIndex, std::string text, std::string& error)\nMethod: UpdateAt\nReturns: bool ClipStore\nParameters:\n    clipIndex std::size_t\n    text      std::string\n    error     std::string&\nCalls:\n    [Save]_Save Encrypted Vault_\nCalled By:\n    [RegisterOperations]_Register Operations_",
                 "children": [],
                 "expanded": false
               }
@@ -1487,7 +1587,7 @@
               {
                 "id": "bcea459b",
                 "title": "Encrypted Clip Store",
-                "content": "Encrypted Clip Store\n\n--------------------------------------------------------------------------------\n\nexplicit ClipStore(std::filesystem::path clips_dir);\n~ClipStore();\n\nClipStore(const ClipStore&) = delete;\nClipStore& operator=(const ClipStore&) = delete;\n\nbool Open(std::string& error);\nbool Save(std::string& error);\nbool Add(std::string text, std::string& error);\nbool PinAt(std::size_t clipIndex, std::string& error);\nbool PinSelected(std::string& error);\nbool DeleteAt(std::size_t clipIndex, std::string& error);\nbool DeleteSelected(std::string& error);\nbool DeletePinnedAtDisplayIndex(std::size_t displayIndex, std::string& error);\n\nbool AddMarkClip(std::size_t clipIndex, std::string& error);\nbool AddMarkFolder(const std::string& name, std::string& error);\nbool EnterMarkFolder(std::size_t childIndex, std::string& error);\nbool EnterMarkPath(const std::vector<std::size_t>& path);\nvoid ParentMarkFolder();\nbool DeleteMarkAt(std::size_t childIndex, std::string& error);\nbool DeleteMarkPath(const std::vector<std::size_t>& path,\n                    std::string& error);\nconst std::vector<MarkNode>& MarkChildren() const;\nconst MarkNode* MarkNodeAt(const std::vector<std::size_t>& path) const;\nconst MarkNode& MarkRoot() const { return mark_root_; }\nconst std::vector<std::size_t>& MarkCurrentPath() const\n{\n    return mark_path_;\n}\nstd::string MarkPath() const;\n\nconst std::vector<Clip>& Items() const { return clips_; }\nstd::vector<std::string> DisplayRows() const;\nstd::vector<std::string> PinnedDisplayRows() const;\nstd::size_t Selected() const { return selected_; }\nstd::size_t DisplaySelected() const;\nstd::size_t PinnedCount() const;\n\nvoid SelectNext();\nvoid SelectPrevious();\nvoid SelectFirst();\nvoid SelectLast();\nvoid SelectStorage(std::size_t clipIndex);\n\nbool LoadVault(std::string& error);\nstd::vector<std::string> BuildDisplayRows(bool pinnedOnly) const;\nMarkNode* CurrentMarkFolder();\nconst MarkNode* CurrentMarkFolder() const;\n\nstd::filesystem::path clips_dir_;\nstd::filesystem::path key_path_;\nstd::filesystem::path vault_path_;\n\nmnemosyth::crypto::Key key_ { };\nbool key_loaded_ { false };\n\nstd::vector<Clip> clips_;\nstd::size_t selected_ { 0 };\n\nMarkNode mark_root_ { MarkNode::Kind::Folder, \"\", \"\", { } };\nstd::vector<std::size_t> mark_path_;",
+                "content": "Encrypted Clip Store\n\n--------------------------------------------------------------------------------\n\nexplicit ClipStore(std::filesystem::path clips_dir);\n~ClipStore();\n\nClipStore(const ClipStore&) = delete;\nClipStore& operator=(const ClipStore&) = delete;\n\nbool Open(std::string& error);\nbool Save(std::string& error);\nbool Add(std::string text, std::string& error);\nbool UpdateAt(std::size_t clipIndex, std::string text,\n              std::string& error);\nbool PinAt(std::size_t clipIndex, std::string& error);\nbool PinSelected(std::string& error);\nbool DeleteAt(std::size_t clipIndex, std::string& error);\nbool DeleteSelected(std::string& error);\nbool DeletePinnedAtDisplayIndex(std::size_t displayIndex, std::string& error);\n\nbool AddMarkClip(std::size_t clipIndex, std::string& error);\nbool AddMarkFolder(const std::string& name, std::string& error);\nbool EnterMarkFolder(std::size_t childIndex, std::string& error);\nbool EnterMarkPath(const std::vector<std::size_t>& path);\nvoid ParentMarkFolder();\nbool DeleteMarkAt(std::size_t childIndex, std::string& error);\nbool DeleteMarkPath(const std::vector<std::size_t>& path,\n                    std::string& error);\nconst std::vector<MarkNode>& MarkChildren() const;\nconst MarkNode* MarkNodeAt(const std::vector<std::size_t>& path) const;\nconst MarkNode& MarkRoot() const { return mark_root_; }\nconst std::vector<std::size_t>& MarkCurrentPath() const\n{\n    return mark_path_;\n}\nstd::string MarkPath() const;\n\nconst std::vector<Clip>& Items() const { return clips_; }\nstd::vector<std::string> DisplayRows() const;\nstd::vector<std::string> PinnedDisplayRows() const;\nstd::size_t Selected() const { return selected_; }\nstd::size_t DisplaySelected() const;\nstd::size_t PinnedCount() const;\n\nvoid SelectNext();\nvoid SelectPrevious();\nvoid SelectFirst();\nvoid SelectLast();\nvoid SelectStorage(std::size_t clipIndex);\n\nbool LoadVault(std::string& error);\nstd::vector<std::string> BuildDisplayRows(bool pinnedOnly) const;\nMarkNode* CurrentMarkFolder();\nconst MarkNode* CurrentMarkFolder() const;\n\nstd::filesystem::path clips_dir_;\nstd::filesystem::path key_path_;\nstd::filesystem::path vault_path_;\n\nmnemosyth::crypto::Key key_ { };\nbool key_loaded_ { false };\n\nstd::vector<Clip> clips_;\nstd::size_t selected_ { 0 };\n\nMarkNode mark_root_ { MarkNode::Kind::Folder, \"\", \"\", { } };\nstd::vector<std::size_t> mark_path_;",
                 "children": [],
                 "expanded": false
               },
@@ -1816,16 +1916,51 @@
                 "expanded": false
               },
               {
-                "id": "1e0a460c",
+                "id": "cbfbe940",
                 "title": "Data Path Method",
                 "content": "Data Path Method\n\nResolves the data directory next to the executable. Falls back to the\nworking directory when the executable path has no parent component.\n\nSignature: std::filesystem::path DataPath(int argc, char* argv[])\nMethod: DataPath\nReturns: std::filesystem::path\nParameters:\n    argc int\nCalls: (none found)\nCalled By:\n    [main]_Main Method_",
                 "children": [],
                 "expanded": false
               },
               {
+                "id": "7c5eb9a8",
+                "title": "Handle Editor Key",
+                "content": "Handle Editor Key\n\nApplies text editing, cursor movement, and deletion keys for the\nmultiline clip editor.\n\nSignature: bool HandleEditorKey(mnemosyth::app::AppState& state, const std::string& key)\nMethod: HandleEditorKey\nReturns: bool\nParameters:\n    state mnemosyth::app::AppState&\n    key   const std::string&\nCalls:\n    [EditorLineEnd]_Editor Line End_\n    [EditorLineStart]_Editor Line Start_\n    [EditorMoveVertical]_Editor Move Vertical_\n    [InsertEditorText]_Insert Editor Text_\n    [SearchCharacter]_Search Character_\nCalled By:\n    [main]_Main Method_",
+                "children": [],
+                "expanded": false
+              },
+              {
+                "id": "1e0a460c",
+                "title": "Insert Editor Text",
+                "content": "Insert Editor Text\n\nSignature: void InsertEditorText(mnemosyth::app::AppState& state, const std::string& text)\nMethod: InsertEditorText\nReturns: void\nParameters:\n    state mnemosyth::app::AppState&\n    text  const std::string&\nCalls: (none found)\nCalled By:\n    [HandleEditorKey]_Handle Editor Key_",
+                "children": [],
+                "expanded": false
+              },
+              {
+                "id": "35a17595",
+                "title": "Load Window Geometry",
+                "content": "Load Window Geometry\n\nSignature: bool LoadWindowGeometry(const std::filesystem::path& path, WindowManager::Geometry& geometry)\nMethod: LoadWindowGeometry\nReturns: bool\nParameters:\n    path     const std::filesystem::path&\n    geometry WindowManager::Geometry&\nCalls: (none found)\nCalled By:\n    [main]_Main Method_",
+                "children": [],
+                "expanded": false
+              },
+              {
+                "id": "d78377b3",
+                "title": "Save Window Geometry",
+                "content": "Save Window Geometry\n\nSignature: bool SaveWindowGeometry(const std::filesystem::path& path, const WindowManager::Geometry& geometry)\nMethod: SaveWindowGeometry\nReturns: bool\nParameters:\n    path     const std::filesystem::path&\n    geometry const WindowManager::Geometry&\nCalls: (none found)\nCalled By:\n    [main]_Main Method_",
+                "children": [],
+                "expanded": false
+              },
+              {
                 "id": "4302445e",
                 "title": "Search Character",
-                "content": "Search Character\n\nConverts a printable key token into a character for the search input.\n\nSignature: std::string SearchCharacter(const std::string& key)\nMethod: SearchCharacter\nReturns: std::string\nParameters:\n    key const std::string&\nCalls: (none found)\nCalled By:\n    [main]_Main Method_",
+                "content": "Search Character\n\nConverts a printable key token into a character for the search input.\n\nSignature: std::string SearchCharacter(const std::string& key)\nMethod: SearchCharacter\nReturns: std::string\nParameters:\n    key const std::string&\nCalls: (none found)\nCalled By:\n    [HandleEditorKey]_Handle Editor Key_\n    [main]_Main Method_",
+                "children": [],
+                "expanded": false
+              },
+              {
+                "id": "c5c6c9a9",
+                "title": "Window State Path",
+                "content": "Window State Path\n\nSignature: std::filesystem::path WindowStatePath( const std::filesystem::path& data_path)\nMethod: WindowStatePath\nReturns: std::filesystem::path\nParameters:\n    data_path const std::filesystem::path&\nCalls: (none found)\nCalled By:\n    [main]_Main Method_",
                 "children": [],
                 "expanded": false
               }
@@ -1833,9 +1968,9 @@
             "expanded": false
           },
           {
-            "id": "4fe6346e",
+            "id": "58b5c626",
             "title": "Main Method",
-            "content": "Main Method\n\nSignature: int main(int argc, char* argv[])\nMethod: main\nReturns: int\nParameters:\n    argc int\nCalls:\n    [Add]_Add Clip_\n    [ClipStore]_Clip Store Constructor_\n    [ConfigPath]_Config Path Method_\n    [create]_Create Method_\n    [DataPath]_Data Path Method_\n    [destroy]_Destroy Method_\n    [LoadKeybindings]_Load Key Bindings Method_\n    [ModeName]_Mode Name_\n    [Open]_Open Encrypted Clip Store_\n    [RefreshView]_Refresh View_\n    [registerGlobalHotkeys]_Register Global Hotkeys_\n    [RegisterOperations]_Register Operations_\n    [SearchCharacter]_Search Character_\n    [show]_Show Method_\n    [run]_WindowManager Run Method_\nCalled By: (none found)",
+            "content": "Main Method\n\nSignature: int main(int argc, char* argv[])\nMethod: main\nReturns: int\nParameters:\n    argc int\nCalls:\n    [Add]_Add Clip_\n    [ClipStore]_Clip Store Constructor_\n    [ConfigPath]_Config Path Method_\n    [create]_Create Method_\n    [DataPath]_Data Path Method_\n    [destroy]_Destroy Method_\n    [getGeometry]_Get Window Geometry_\n    [HandleEditorKey]_Handle Editor Key_\n    [LoadKeybindings]_Load Key Bindings Method_\n    [LoadWindowGeometry]_Load Window Geometry_\n    [ModeName]_Mode Name_\n    [Open]_Open Encrypted Clip Store_\n    [RefreshView]_Refresh View_\n    [registerGlobalHotkeys]_Register Global Hotkeys_\n    [RegisterOperations]_Register Operations_\n    [SaveWindowGeometry]_Save Window Geometry_\n    [SearchCharacter]_Search Character_\n    [setGeometry]_Set Window Geometry_\n    [WindowStatePath]_Window State Path_\n    [run]_WindowManager Run Method_\nCalled By: (none found)",
             "children": [],
             "expanded": false
           }
@@ -1885,7 +2020,7 @@
               {
                 "id": "9d25b7b3",
                 "title": "Register Operations",
-                "content": "Register Operations\n\nSignature: void RegisterOperations(OperationMap& operations, WindowManager& window, clips::ClipStore& clips, app::AppState& state)\nMethod: RegisterOperations\nReturns: void\nParameters:\n    operations OperationMap&\n    window     WindowManager&\n    clips      clips::ClipStore&\n    state      app::AppState&\nCalls:\n    [Add]_Add Clip_\n    [AddMarkClip]_Add Mark Clip_\n    [AddMarkFolder]_Add Mark Folder_\n    [DeleteAt]_Delete Clip At Index_\n    [DeleteMarkPath]_Delete Mark Path_\n    [EnterMarkPath]_Enter Mark Path_\n    [MarkChildren]_Mark Children_\n    [MarkNodeAt]_Mark Node At_\n    [MarkPath]_Mark Path_\n    [ParentMarkFolder]_Parent Mark Folder_\n    [PinAt]_Pin Clip At Index_\n    [SelectFirst]_Select First Clip_\n    [SelectLast]_Select Last Clip_\n    [SelectNext]_Select Next Clip_\n    [SelectPrevious]_Select Previous Clip_\n    [setClipboardText]_Set Clipboard Text_\n    [setMode]_Set Mode_\n    [show]_Show Method_\n    [hide]_WindowManager Hide Method_\nCalled By:\n    [main]_Main Method_\n\n--------------------------------------------------------------------------------\n\nWindow operations control visibility and lifetime. Mode operations\nchange the active view. Selection operations move within the active\nmode, while the main loop refreshes the visible rows afterwards.\n\noperations[\"quit\"] = [&window] { window.stop(); };\noperations[\"hide\"] = [&window] { window.hide(); };\noperations[\"show\"] = [&window] { window.show(); };\n\nauto setMode = [&state](mode::Mode next)\n{\n    state.mode = next;\n    state.viewSelected = 0;\n    state.viewCount = 0;\n    state.searchActive = false;\n    state.searchQuery.clear();\n    state.clipIndices.clear();\n    state.pinnedIndices.clear();\n    state.markPaths.clear();\n    state.prompt = app::PromptKind::None;\n    state.promptText.clear();\n};\n\noperations[\"mode_normal\"] = [setMode] { setMode(mode::Mode::Normal); };\noperations[\"mode_insert\"] = [setMode] { setMode(mode::Mode::Insert); };\noperations[\"mode_marks\"] = [setMode] { setMode(mode::Mode::Marks); };\noperations[\"mode_pinned\"] = [setMode] { setMode(mode::Mode::Pinned); };\noperations[\"mode_config\"] = [setMode] { setMode(mode::Mode::Config); };\noperations[\"mode_help\"] = [setMode] { setMode(mode::Mode::Help); };\n\noperations[\"search_start\"] = [&state]\n{\n    state.searchActive = true;\n    state.searchQuery.clear();\n    state.viewSelected = 0;\n};\n\noperations[\"copy_selected\"] = [&state, &clips, &window]\n{\n    std::string text;\n\n    if (state.mode == mode::Mode::Normal)\n    {\n        if (state.viewSelected >= state.clipIndices.size()) return;\n        const auto& items = clips.Items();\n        const std::size_t index = state.clipIndices[state.viewSelected];\n        if (index >= items.size()) return;\n        text = items[index].text;\n    }\n    else if (state.mode == mode::Mode::Pinned)\n    {\n        if (state.viewSelected >= state.pinnedIndices.size()) return;\n        const auto& items = clips.Items();\n        const std::size_t index = state.pinnedIndices[state.viewSelected];\n        if (index >= items.size()) return;\n        text = items[index].text;\n    }\n    else if (state.mode == mode::Mode::Marks)\n    {\n        if (state.viewSelected >= state.markPaths.size()) return;\n        const auto* node = clips.MarkNodeAt(state.markPaths[state.viewSelected]);\n        if (!node) return;\n        if (node->kind != mnemosyth::clips::MarkNode::Kind::Clip) return;\n        text = node->text;\n    }\n    else\n    {\n        const std::size_t index = clips.Selected();\n        const auto& items = clips.Items();\n        if (index >= items.size()) return;\n        text = items[index].text;\n    }\n\n    const bool filtered = state.searchActive || !state.searchQuery.empty();\n    window.setClipboardText(text);\n\n    std::string error;\n    if (!clips.Add(text, error))\n    {\n        std::cerr << \"Cannot bump copied clip: \" << error << \"\\n\";\n    }\n\n    if (filtered\n        || state.mode == mode::Mode::Marks\n        || state.mode == mode::Mode::Pinned)\n    {\n        state.mode = mode::Mode::Normal;\n        state.viewCount = 0;\n        state.clipIndices.clear();\n        state.pinnedIndices.clear();\n        state.markPaths.clear();\n    }\n\n    state.searchActive = false;\n    state.searchQuery.clear();\n    state.viewSelected = 0;\n    window.hide();\n};\n\noperations[\"pin_selected\"] = [&state, &clips]\n{\n    if (state.viewSelected >= state.clipIndices.size()) return;\n\n    std::string error;\n    if (!clips.PinAt(state.clipIndices[state.viewSelected], error))\n    {\n        std::cerr << \"Cannot pin clip: \" << error << \"\\n\";\n    }\n};\n\noperations[\"delete_selected\"] = [&state, &clips]\n{\n    if (state.viewSelected >= state.clipIndices.size()) return;\n\n    std::string error;\n    if (!clips.DeleteAt(state.clipIndices[state.viewSelected], error))\n    {\n        std::cerr << \"Cannot delete clip: \" << error << \"\\n\";\n    }\n};\n\noperations[\"delete_selected_pinned\"] = [&state, &clips]\n{\n    if (state.viewSelected >= state.pinnedIndices.size()) return;\n\n    std::string error;\n    if (!clips.DeleteAt(state.pinnedIndices[state.viewSelected], error))\n    {\n        std::cerr << \"Cannot delete pinned clip: \" << error << \"\\n\";\n    }\n};\n\noperations[\"delete_selected_marks\"] = [&state, &clips]\n{\n    if (state.viewSelected >= state.markPaths.size()) return;\n\n    std::string error;\n    if (!clips.DeleteMarkPath(state.markPaths[state.viewSelected], error))\n    {\n        std::cerr << \"Cannot delete mark: \" << error << \"\\n\";\n    }\n};\n\noperations[\"mark_add_clip\"] = [&state, &clips]\n{\n    std::string error;\n    if (!clips.AddMarkClip(clips.Selected(), error))\n    {\n        std::cerr << \"Cannot add mark clip: \" << error << \"\\n\";\n        return;\n    }\n\n    const auto& children = clips.MarkChildren();\n    if (!children.empty()) state.viewSelected = children.size() - 1;\n};\n\noperations[\"mark_new_folder\"] = [&state]\n{\n    state.prompt = app::PromptKind::NewMarkFolder;\n    state.promptText.clear();\n    state.searchActive = false;\n    state.searchQuery.clear();\n};\n\noperations[\"mark_prompt_accept\"] = [&state, &clips]\n{\n    if (state.prompt != app::PromptKind::NewMarkFolder) return;\n\n    const std::string name = state.promptText;\n    state.prompt = app::PromptKind::None;\n    state.promptText.clear();\n\n    if (name.empty()) return;\n\n    std::string error;\n    if (!clips.AddMarkFolder(name, error))\n    {\n        std::cerr << \"Cannot add mark folder: \" << error << \"\\n\";\n        return;\n    }\n\n    const auto& children = clips.MarkChildren();\n    if (!children.empty()) state.viewSelected = children.size() - 1;\n};\n\noperations[\"mark_enter_folder\"] = [&state, &clips]\n{\n    if (state.viewSelected >= state.markPaths.size()) return;\n\n    const auto& path = state.markPaths[state.viewSelected];\n    const auto* node = clips.MarkNodeAt(path);\n    if (!node || node->kind != mnemosyth::clips::MarkNode::Kind::Folder)\n    {\n        return;\n    }\n\n    if (!clips.EnterMarkPath(path))\n    {\n        return;\n    }\n\n    state.viewSelected = 0;\n    state.searchActive = false;\n    state.searchQuery.clear();\n};\n\noperations[\"mark_parent\"] = [&state, &clips]\n{\n    if (clips.MarkPath() == \"/\") return;\n\n    clips.ParentMarkFolder();\n    state.viewSelected = 0;\n    state.searchActive = false;\n    state.searchQuery.clear();\n};\n\noperations[\"select_next\"] = [&state, &clips]\n{\n    switch (state.mode)\n    {\n        case mode::Mode::Normal:\n            if (state.searchQuery.empty()) clips.SelectNext();\n            else if (state.viewSelected + 1 < state.viewCount)\n            {\n                ++state.viewSelected;\n            }\n            break;\n\n        case mode::Mode::Pinned:\n        case mode::Mode::Marks:\n        case mode::Mode::Config:\n        case mode::Mode::Help:\n            if (state.viewSelected + 1 < state.viewCount)\n            {\n                ++state.viewSelected;\n            }\n            break;\n\n        case mode::Mode::Insert:\n            break;\n    }\n};\n\noperations[\"select_prev\"] = [&state, &clips]\n{\n    switch (state.mode)\n    {\n        case mode::Mode::Normal:\n            if (state.searchQuery.empty()) clips.SelectPrevious();\n            else if (state.viewSelected > 0)\n            {\n                --state.viewSelected;\n            }\n            break;\n\n        case mode::Mode::Pinned:\n        case mode::Mode::Marks:\n        case mode::Mode::Config:\n        case mode::Mode::Help:\n            if (state.viewSelected > 0) --state.viewSelected;\n            break;\n\n        case mode::Mode::Insert:\n            break;\n    }\n};\n\noperations[\"select_first\"] = [&state, &clips]\n{\n    switch (state.mode)\n    {\n        case mode::Mode::Normal:\n            if (state.searchQuery.empty()) clips.SelectFirst();\n            else state.viewSelected = 0;\n            break;\n\n        case mode::Mode::Pinned:\n        case mode::Mode::Marks:\n        case mode::Mode::Config:\n        case mode::Mode::Help:\n            state.viewSelected = 0;\n            break;\n\n        case mode::Mode::Insert:\n            break;\n    }\n};\n\noperations[\"select_last\"] = [&state, &clips]\n{\n    switch (state.mode)\n    {\n        case mode::Mode::Normal:\n            if (state.searchQuery.empty()) clips.SelectLast();\n            else if (state.viewCount > 0)\n            {\n                state.viewSelected = state.viewCount - 1;\n            }\n            break;\n\n        case mode::Mode::Pinned:\n        case mode::Mode::Marks:\n        case mode::Mode::Config:\n        case mode::Mode::Help:\n            if (state.viewCount > 0)\n            {\n                state.viewSelected = state.viewCount - 1;\n            }\n            break;\n\n        case mode::Mode::Insert:\n            break;\n    }\n};",
+                "content": "Register Operations\n\nSignature: void RegisterOperations(OperationMap& operations, WindowManager& window, clips::ClipStore& clips, app::AppState& state)\nMethod: RegisterOperations\nReturns: void\nParameters:\n    operations OperationMap&\n    window     WindowManager&\n    clips      clips::ClipStore&\n    state      app::AppState&\nCalls:\n    [Add]_Add Clip_\n    [AddMarkClip]_Add Mark Clip_\n    [AddMarkFolder]_Add Mark Folder_\n    [DeleteAt]_Delete Clip At Index_\n    [DeleteMarkPath]_Delete Mark Path_\n    [EnterMarkPath]_Enter Mark Path_\n    [MarkChildren]_Mark Children_\n    [MarkNodeAt]_Mark Node At_\n    [MarkPath]_Mark Path_\n    [NormalizeEditorText]_Normalize Editor Text_\n    [ParentMarkFolder]_Parent Mark Folder_\n    [PinAt]_Pin Clip At Index_\n    [SelectFirst]_Select First Clip_\n    [SelectLast]_Select Last Clip_\n    [SelectNext]_Select Next Clip_\n    [SelectPrevious]_Select Previous Clip_\n    [SelectStorage]_Select Storage Index_\n    [setClipboardText]_Set Clipboard Text_\n    [setMode]_Set Mode_\n    [show]_Show Method_\n    [UpdateAt]_Update Clip At Index_\n    [hide]_WindowManager Hide Method_\nCalled By:\n    [main]_Main Method_\n\n--------------------------------------------------------------------------------\n\nWindow operations control visibility and lifetime. Mode operations\nchange the active view. Selection operations move within the active\nmode, while the main loop refreshes the visible rows afterwards.\n\noperations[\"quit\"] = [&window] { window.stop(); };\noperations[\"hide\"] = [&window] { window.hide(); };\noperations[\"show\"] = [&window] { window.show(); };\n\nauto setMode = [&state](mode::Mode next)\n{\n    state.mode = next;\n    state.viewSelected = 0;\n    state.viewCount = 0;\n    state.searchActive = false;\n    state.searchQuery.clear();\n    state.clipIndices.clear();\n    state.pinnedIndices.clear();\n    state.markPaths.clear();\n    state.prompt = app::PromptKind::None;\n    state.promptText.clear();\n    state.editorClipId = { };\n    state.editorText.clear();\n    state.editorCursor = 0;\n};\n\nauto editorTargetIndex = [&state, &clips]() -> std::size_t\n{\n    const auto& items = clips.Items();\n    for (std::size_t i = 0; i < items.size(); ++i)\n    {\n        if (items[i].id == state.editorClipId) return i;\n    }\n\n    return items.size();\n};\n\noperations[\"mode_normal\"] = [setMode] { setMode(mode::Mode::Normal); };\noperations[\"mode_insert\"] = [&state, &clips, setMode]\n{\n    const auto& items = clips.Items();\n    const std::size_t index = clips.Selected();\n    if (index >= items.size()) return;\n\n    setMode(mode::Mode::Insert);\n    state.editorClipId = items[index].id;\n    state.editorText = app::NormalizeEditorText(items[index].text);\n    state.editorCursor = state.editorText.size();\n};\noperations[\"mode_marks\"] = [setMode] { setMode(mode::Mode::Marks); };\noperations[\"mode_pinned\"] = [setMode] { setMode(mode::Mode::Pinned); };\noperations[\"mode_config\"] = [setMode] { setMode(mode::Mode::Config); };\noperations[\"mode_help\"] = [setMode] { setMode(mode::Mode::Help); };\n\noperations[\"editor_cancel\"] = [&state, &clips, setMode,\n                               editorTargetIndex]\n{\n    if (state.mode != mode::Mode::Insert) return;\n\n    const std::size_t index = editorTargetIndex();\n    if (index < clips.Items().size()) clips.SelectStorage(index);\n\n    setMode(mode::Mode::Normal);\n};\n\noperations[\"editor_apply\"] = [&state, &clips, setMode,\n                              editorTargetIndex]\n{\n    if (state.mode != mode::Mode::Insert) return;\n\n    const std::size_t index = editorTargetIndex();\n    if (index >= clips.Items().size())\n    {\n        setMode(mode::Mode::Normal);\n        return;\n    }\n\n    std::string error;\n    if (!clips.UpdateAt(index, state.editorText, error))\n    {\n        std::cerr << \"Cannot update clip: \" << error << \"\\n\";\n        return;\n    }\n\n    clips.SelectStorage(index);\n    setMode(mode::Mode::Normal);\n};\n\noperations[\"search_start\"] = [&state]\n{\n    state.searchActive = true;\n    state.searchQuery.clear();\n    state.viewSelected = 0;\n};\n\noperations[\"copy_selected\"] = [&state, &clips, &window]\n{\n    std::string text;\n\n    if (state.mode == mode::Mode::Normal)\n    {\n        if (state.viewSelected >= state.clipIndices.size()) return;\n        const auto& items = clips.Items();\n        const std::size_t index = state.clipIndices[state.viewSelected];\n        if (index >= items.size()) return;\n        text = items[index].text;\n    }\n    else if (state.mode == mode::Mode::Pinned)\n    {\n        if (state.viewSelected >= state.pinnedIndices.size()) return;\n        const auto& items = clips.Items();\n        const std::size_t index = state.pinnedIndices[state.viewSelected];\n        if (index >= items.size()) return;\n        text = items[index].text;\n    }\n    else if (state.mode == mode::Mode::Marks)\n    {\n        if (state.viewSelected >= state.markPaths.size()) return;\n        const auto* node = clips.MarkNodeAt(state.markPaths[state.viewSelected]);\n        if (!node) return;\n        if (node->kind != mnemosyth::clips::MarkNode::Kind::Clip) return;\n        text = node->text;\n    }\n    else\n    {\n        const std::size_t index = clips.Selected();\n        const auto& items = clips.Items();\n        if (index >= items.size()) return;\n        text = items[index].text;\n    }\n\n    const bool filtered = state.searchActive || !state.searchQuery.empty();\n    window.setClipboardText(text);\n\n    std::string error;\n    if (!clips.Add(text, error))\n    {\n        std::cerr << \"Cannot bump copied clip: \" << error << \"\\n\";\n    }\n\n    if (filtered\n        || state.mode == mode::Mode::Marks\n        || state.mode == mode::Mode::Pinned)\n    {\n        state.mode = mode::Mode::Normal;\n        state.viewCount = 0;\n        state.clipIndices.clear();\n        state.pinnedIndices.clear();\n        state.markPaths.clear();\n    }\n\n    state.searchActive = false;\n    state.searchQuery.clear();\n    state.viewSelected = 0;\n    window.hide();\n};\n\noperations[\"pin_selected\"] = [&state, &clips]\n{\n    if (state.viewSelected >= state.clipIndices.size()) return;\n\n    std::string error;\n    if (!clips.PinAt(state.clipIndices[state.viewSelected], error))\n    {\n        std::cerr << \"Cannot pin clip: \" << error << \"\\n\";\n    }\n};\n\noperations[\"delete_selected\"] = [&state, &clips]\n{\n    if (state.viewSelected >= state.clipIndices.size()) return;\n\n    std::string error;\n    if (!clips.DeleteAt(state.clipIndices[state.viewSelected], error))\n    {\n        std::cerr << \"Cannot delete clip: \" << error << \"\\n\";\n    }\n};\n\noperations[\"delete_selected_pinned\"] = [&state, &clips]\n{\n    if (state.viewSelected >= state.pinnedIndices.size()) return;\n\n    std::string error;\n    if (!clips.DeleteAt(state.pinnedIndices[state.viewSelected], error))\n    {\n        std::cerr << \"Cannot delete pinned clip: \" << error << \"\\n\";\n    }\n};\n\noperations[\"delete_selected_marks\"] = [&state, &clips]\n{\n    if (state.viewSelected >= state.markPaths.size()) return;\n\n    std::string error;\n    if (!clips.DeleteMarkPath(state.markPaths[state.viewSelected], error))\n    {\n        std::cerr << \"Cannot delete mark: \" << error << \"\\n\";\n    }\n};\n\noperations[\"mark_add_clip\"] = [&state, &clips]\n{\n    std::string error;\n    if (!clips.AddMarkClip(clips.Selected(), error))\n    {\n        std::cerr << \"Cannot add mark clip: \" << error << \"\\n\";\n        return;\n    }\n\n    const auto& children = clips.MarkChildren();\n    if (!children.empty()) state.viewSelected = children.size() - 1;\n};\n\noperations[\"mark_new_folder\"] = [&state]\n{\n    state.prompt = app::PromptKind::NewMarkFolder;\n    state.promptText.clear();\n    state.searchActive = false;\n    state.searchQuery.clear();\n};\n\noperations[\"mark_prompt_accept\"] = [&state, &clips]\n{\n    if (state.prompt != app::PromptKind::NewMarkFolder) return;\n\n    const std::string name = state.promptText;\n    state.prompt = app::PromptKind::None;\n    state.promptText.clear();\n\n    if (name.empty()) return;\n\n    std::string error;\n    if (!clips.AddMarkFolder(name, error))\n    {\n        std::cerr << \"Cannot add mark folder: \" << error << \"\\n\";\n        return;\n    }\n\n    const auto& children = clips.MarkChildren();\n    if (!children.empty()) state.viewSelected = children.size() - 1;\n};\n\noperations[\"mark_enter_folder\"] = [&state, &clips]\n{\n    if (state.viewSelected >= state.markPaths.size()) return;\n\n    const auto& path = state.markPaths[state.viewSelected];\n    const auto* node = clips.MarkNodeAt(path);\n    if (!node || node->kind != mnemosyth::clips::MarkNode::Kind::Folder)\n    {\n        return;\n    }\n\n    if (!clips.EnterMarkPath(path))\n    {\n        return;\n    }\n\n    state.viewSelected = 0;\n    state.searchActive = false;\n    state.searchQuery.clear();\n};\n\noperations[\"mark_parent\"] = [&state, &clips]\n{\n    if (clips.MarkPath() == \"/\") return;\n\n    clips.ParentMarkFolder();\n    state.viewSelected = 0;\n    state.searchActive = false;\n    state.searchQuery.clear();\n};\n\noperations[\"select_next\"] = [&state, &clips]\n{\n    switch (state.mode)\n    {\n        case mode::Mode::Normal:\n            if (state.searchQuery.empty()) clips.SelectNext();\n            else if (state.viewSelected + 1 < state.viewCount)\n            {\n                ++state.viewSelected;\n            }\n            break;\n\n        case mode::Mode::Pinned:\n        case mode::Mode::Marks:\n        case mode::Mode::Config:\n        case mode::Mode::Help:\n            if (state.viewSelected + 1 < state.viewCount)\n            {\n                ++state.viewSelected;\n            }\n            break;\n\n        case mode::Mode::Insert:\n            break;\n    }\n};\n\noperations[\"select_prev\"] = [&state, &clips]\n{\n    switch (state.mode)\n    {\n        case mode::Mode::Normal:\n            if (state.searchQuery.empty()) clips.SelectPrevious();\n            else if (state.viewSelected > 0)\n            {\n                --state.viewSelected;\n            }\n            break;\n\n        case mode::Mode::Pinned:\n        case mode::Mode::Marks:\n        case mode::Mode::Config:\n        case mode::Mode::Help:\n            if (state.viewSelected > 0) --state.viewSelected;\n            break;\n\n        case mode::Mode::Insert:\n            break;\n    }\n};\n\noperations[\"select_first\"] = [&state, &clips]\n{\n    switch (state.mode)\n    {\n        case mode::Mode::Normal:\n            if (state.searchQuery.empty()) clips.SelectFirst();\n            else state.viewSelected = 0;\n            break;\n\n        case mode::Mode::Pinned:\n        case mode::Mode::Marks:\n        case mode::Mode::Config:\n        case mode::Mode::Help:\n            state.viewSelected = 0;\n            break;\n\n        case mode::Mode::Insert:\n            break;\n    }\n};\n\noperations[\"select_last\"] = [&state, &clips]\n{\n    switch (state.mode)\n    {\n        case mode::Mode::Normal:\n            if (state.searchQuery.empty()) clips.SelectLast();\n            else if (state.viewCount > 0)\n            {\n                state.viewSelected = state.viewCount - 1;\n            }\n            break;\n\n        case mode::Mode::Pinned:\n        case mode::Mode::Marks:\n        case mode::Mode::Config:\n        case mode::Mode::Help:\n            if (state.viewCount > 0)\n            {\n                state.viewSelected = state.viewCount - 1;\n            }\n            break;\n\n        case mode::Mode::Insert:\n            break;\n    }\n};",
                 "children": [],
                 "expanded": false
               }
@@ -1942,7 +2077,7 @@
                   {
                     "id": "20bcab6b",
                     "title": "Public Members",
-                    "content": "Public Members\n\nWindowManager();\n~WindowManager();\n\nWindowManager(const WindowManager&) = delete;\nWindowManager& operator=(const WindowManager&) = delete;\n\nusing KeyHandler = std::function<void(const std::string&)>;\nusing ClipboardHandler = std::function<void(const std::string&)>;\n\nvoid registerGlobalHotkeys(const std::vector<std::string>& combos);\nvoid setKeyHandler(KeyHandler handler) { key_handler_ = std::move(handler); }\n\n/*!m\n    Set Clipboard Handler\n\n    ----\n*/\nvoid setClipboardHandler(ClipboardHandler handler)\n{\n    clipboard_handler_ = std::move(handler);\n}\n//!\n\nvoid stop() { running_ = false; }\n\nvoid setMode(const std::string& mode);\nvoid setSearch(const std::string& search);\nvoid setClipboardText(const std::string& text);\nvoid setList(std::vector<std::string> rows, std::size_t selected);\nvoid refresh();\n\nbool create (int width = 800, int height = 600, const char* title = \"Mnemosyth\");\nvoid show();\nvoid hide();\nvoid toggle() { if (visible_) hide(); else show(); }\nvoid run();\nvoid destroy();\n\nbool isVisible() const { return visible_; }\nbool isRunning() const { return running_; }",
+                    "content": "Public Members\n\nWindowManager();\n~WindowManager();\n\nWindowManager(const WindowManager&) = delete;\nWindowManager& operator=(const WindowManager&) = delete;\n\nusing KeyHandler = std::function<void(const std::string&)>;\nusing ClipboardHandler = std::function<void(const std::string&)>;\n\nstruct Geometry\n{\n    int x { 0 };\n    int y { 0 };\n    int width { 0 };\n    int height { 0 };\n};\n\nvoid registerGlobalHotkeys(const std::vector<std::string>& combos);\nvoid setKeyHandler(KeyHandler handler) { key_handler_ = std::move(handler); }\n\n/*!m\n    Set Clipboard Handler\n\n    ----\n*/\nvoid setClipboardHandler(ClipboardHandler handler)\n{\n    clipboard_handler_ = std::move(handler);\n}\n//!\n\nvoid stop() { running_ = false; }\n\nvoid setMode(const std::string& mode);\nvoid setSearch(const std::string& search);\nvoid setClipboardText(const std::string& text);\nvoid setList(std::vector<std::string> rows, std::size_t selected);\nbool getGeometry(Geometry& geometry) const;\nvoid setGeometry(const Geometry& geometry);\nvoid refresh();\n\nbool create (int width = 800, int height = 600, const char* title = \"Mnemosyth\");\nvoid show();\nvoid hide();\nvoid toggle() { if (visible_) hide(); else show(); }\nvoid run();\nvoid destroy();\n\nbool isVisible() const { return visible_; }\nbool isRunning() const { return running_; }",
                     "children": [],
                     "expanded": false
                   }
@@ -1993,9 +2128,16 @@
                 "expanded": false
               },
               {
-                "id": "1923a840",
+                "id": "26642977",
                 "title": "Draw Clip List",
                 "content": "Draw Clip List\n\nDraws the scrollable clip rows and the bottom mode status bar.\n\nSignature: void WindowManager::drawList()\nMethod: drawList\nReturns: void WindowManager\nCalls: (none found)\nCalled By:\n    [refresh]_Refresh Window_\n    [run]_WindowManager Run Method_",
+                "children": [],
+                "expanded": false
+              },
+              {
+                "id": "7064a1cd",
+                "title": "Get Window Geometry",
+                "content": "Get Window Geometry\n\nReturns the window's current root-relative position and size.\n\nSignature: bool WindowManager::getGeometry(Geometry& geometry) const\nMethod: getGeometry\nReturns: bool WindowManager\nQualifiers: const\nParameters:\n    geometry Geometry&\nCalls: (none found)\nCalled By:\n    [main]_Main Method_",
                 "children": [],
                 "expanded": false
               },
@@ -2007,7 +2149,7 @@
                 "expanded": false
               },
               {
-                "id": "7064a1cd",
+                "id": "6a5f9c2b",
                 "title": "Refresh Window",
                 "content": "Refresh Window\n\nSignature: void WindowManager::refresh()\nMethod: refresh\nReturns: void WindowManager\nCalls:\n    [drawList]_Draw Clip List_\nCalled By:\n    [setList]_Set List Content_\n    [setMode]_Set Mode_\n    [setSearch]_Set Search Label_",
                 "children": [],
@@ -2021,7 +2163,7 @@
                 "expanded": false
               },
               {
-                "id": "b792a032",
+                "id": "c6c6e441",
                 "title": "Set Clipboard Text",
                 "content": "Set Clipboard Text\n\nTakes ownership of the X11 CLIPBOARD selection and serves the supplied\ntext to requesting applications.\n\nSignature: void WindowManager::setClipboardText(const std::string& text)\nMethod: setClipboardText\nReturns: void WindowManager\nParameters:\n    text const std::string&\nCalls: (none found)\nCalled By:\n    [RegisterOperations]_Register Operations_",
                 "children": [],
@@ -2035,23 +2177,30 @@
                 "expanded": false
               },
               {
-                "id": "2fcfcd86",
+                "id": "b792a032",
                 "title": "Set Mode",
                 "content": "Set Mode\n\nUpdates the mode label shown in the bottom status bar.\n\nSignature: void WindowManager::setMode(const std::string& mode)\nMethod: setMode\nReturns: void WindowManager\nParameters:\n    mode const std::string&\nCalls:\n    [refresh]_Refresh Window_\nCalled By:\n    [RefreshView]_Refresh View_\n    [RegisterOperations]_Register Operations_",
                 "children": [],
                 "expanded": false
               },
               {
-                "id": "6a5f9c2b",
+                "id": "1923a840",
                 "title": "Set Search Label",
                 "content": "Set Search Label\n\nUpdates the filter prompt shown on the right side of the status bar.\n\nSignature: void WindowManager::setSearch(const std::string& search)\nMethod: setSearch\nReturns: void WindowManager\nParameters:\n    search const std::string&\nCalls:\n    [refresh]_Refresh Window_\nCalled By:\n    [RefreshView]_Refresh View_",
                 "children": [],
                 "expanded": false
               },
               {
-                "id": "c6c6e441",
+                "id": "2fcfcd86",
+                "title": "Set Window Geometry",
+                "content": "Set Window Geometry\n\nMoves and resizes the window, keeping it within the visible screen bounds.\n\nSignature: void WindowManager::setGeometry(const Geometry& geometry)\nMethod: setGeometry\nReturns: void WindowManager\nParameters:\n    geometry const Geometry&\nCalls: (none found)\nCalled By:\n    [main]_Main Method_",
+                "children": [],
+                "expanded": false
+              },
+              {
+                "id": "eb16df88",
                 "title": "Show Method",
-                "content": "Show Method\n\nSignature: void WindowManager::show()\nMethod: show\nReturns: void WindowManager\nCalls: (none found)\nCalled By:\n    [main]_Main Method_\n    [RegisterOperations]_Register Operations_",
+                "content": "Show Method\n\nSignature: void WindowManager::show()\nMethod: show\nReturns: void WindowManager\nCalls: (none found)\nCalled By:\n    [RegisterOperations]_Register Operations_",
                 "children": [],
                 "expanded": false
               },
@@ -2113,7 +2262,7 @@
                 "expanded": false
               },
               {
-                "id": "26642977",
+                "id": "290712c1",
                 "title": "WindowManager Hide Method",
                 "content": "WindowManager Hide Method\n\nSignature: void WindowManager::hide()\nMethod: hide\nReturns: void WindowManager\nCalls: (none found)\nCalled By:\n    [RegisterOperations]_Register Operations_",
                 "children": [],
@@ -2127,7 +2276,7 @@
                 "expanded": false
               },
               {
-                "id": "eb16df88",
+                "id": "3ad3b108",
                 "title": "WindowManager Run Method",
                 "content": "WindowManager Run Method\n\nSignature: void WindowManager::run()\nMethod: run\nReturns: void WindowManager\nCalls:\n    [drawList]_Draw Clip List_\n    [HandlePropertyNotify]_Handle Property Notify_\n    [HandleSelectionNotify]_Handle Selection Notify_\n    [HandleSelectionRequest]_Handle Selection Request_\n    [KeyToken]_Key Token Handler_\nCalled By:\n    [main]_Main Method_",
                 "children": [],

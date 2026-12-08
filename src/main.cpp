@@ -1,5 +1,7 @@
+#include <algorithm>
 #include <iostream>
 #include <filesystem>
+#include <fstream>
 #include <functional>
 #include <map>
 #include <set>
@@ -7,6 +9,7 @@
 #include <vector>
 
 #include "app/app_state.hpp"
+#include "app/editor.hpp"
 #include "app/app_view.hpp"
 #include "clip/clip_store.hpp"
 #include "config/config.hpp"
@@ -59,6 +62,131 @@ namespace
     //!
 
     /*!m
+        Insert Editor Text
+    */
+    void InsertEditorText(mnemosyth::app::AppState& state,
+                          const std::string& text)
+    {
+        state.editorCursor = std::min(
+            state.editorCursor, state.editorText.size());
+        state.editorText.insert(state.editorCursor, text);
+        state.editorCursor += text.size();
+    }
+    //!
+
+    /*!m
+        Handle Editor Key
+
+        Applies text editing, cursor movement, and deletion keys for the
+        multiline clip editor.
+    */
+    bool HandleEditorKey(mnemosyth::app::AppState& state,
+                         const std::string& key)
+    {
+        std::string& text = state.editorText;
+        std::size_t& cursor = state.editorCursor;
+        cursor = std::min(cursor, text.size());
+
+        if (key == "Left")
+        {
+            if (cursor > 0) --cursor;
+            return true;
+        }
+
+        if (key == "Right")
+        {
+            if (cursor < text.size()) ++cursor;
+            return true;
+        }
+
+        if (key == "Up")
+        {
+            cursor = mnemosyth::app::EditorMoveVertical(text, cursor, -1);
+            return true;
+        }
+
+        if (key == "Down")
+        {
+            cursor = mnemosyth::app::EditorMoveVertical(text, cursor, 1);
+            return true;
+        }
+
+        if (key == "Home")
+        {
+            cursor = mnemosyth::app::EditorLineStart(text, cursor);
+            return true;
+        }
+
+        if (key == "End")
+        {
+            cursor = mnemosyth::app::EditorLineEnd(text, cursor);
+            return true;
+        }
+
+        if (key == "Ctrl+Home")
+        {
+            cursor = 0;
+            return true;
+        }
+
+        if (key == "Ctrl+End")
+        {
+            cursor = text.size();
+            return true;
+        }
+
+        if (key == "Page_Up" || key == "Prior")
+        {
+            cursor = mnemosyth::app::EditorMoveVertical(
+                text, cursor,
+                -static_cast<std::ptrdiff_t>(
+                    mnemosyth::app::EditorPageLines));
+            return true;
+        }
+
+        if (key == "Page_Down" || key == "Next")
+        {
+            cursor = mnemosyth::app::EditorMoveVertical(
+                text, cursor,
+                static_cast<std::ptrdiff_t>(
+                    mnemosyth::app::EditorPageLines));
+            return true;
+        }
+
+        if (key == "BackSpace")
+        {
+            if (cursor > 0)
+            {
+                text.erase(cursor - 1, 1);
+                --cursor;
+            }
+            return true;
+        }
+
+        if (key == "Delete")
+        {
+            if (cursor < text.size()) text.erase(cursor, 1);
+            return true;
+        }
+
+        if (key == "Return" || key == "KP_Enter")
+        {
+            InsertEditorText(state, "\n");
+            return true;
+        }
+
+        const std::string character = SearchCharacter(key);
+        if (!character.empty())
+        {
+            InsertEditorText(state, character);
+            return true;
+        }
+
+        return false;
+    }
+    //!
+
+    /*!m
         Data Path Method
 
         Resolves the data directory next to the executable. Falls back to the
@@ -80,6 +208,75 @@ namespace
         }
 
         return path;
+    }
+    //!
+
+    /*!m
+        Window State Path
+    */
+    std::filesystem::path WindowStatePath(
+        const std::filesystem::path& data_path)
+    {
+        return data_path / "window.conf";
+    }
+    //!
+
+    /*!m
+        Load Window Geometry
+    */
+    bool LoadWindowGeometry(const std::filesystem::path& path,
+                            WindowManager::Geometry& geometry)
+    {
+        std::ifstream input(path);
+        if (!input) return false;
+
+        int x = 0;
+        int y = 0;
+        int width = 0;
+        int height = 0;
+        if (!(input >> x >> y >> width >> height)) return false;
+        if (width <= 0 || height <= 0) return false;
+
+        geometry.x = x;
+        geometry.y = y;
+        geometry.width = width;
+        geometry.height = height;
+        return true;
+    }
+    //!
+
+    /*!m
+        Save Window Geometry
+    */
+    bool SaveWindowGeometry(const std::filesystem::path& path,
+                            const WindowManager::Geometry& geometry)
+    {
+        namespace fs = std::filesystem;
+
+        std::error_code error;
+        const auto parent = path.parent_path();
+        if (!parent.empty()) fs::create_directories(parent, error);
+        if (error) return false;
+
+        fs::path temporary = path;
+        temporary += ".tmp";
+
+        {
+            std::ofstream output(temporary, std::ios::trunc);
+            if (!output) return false;
+            output << geometry.x << ' ' << geometry.y << ' '
+                   << geometry.width << ' ' << geometry.height << '\n';
+            if (!output) return false;
+        }
+
+        fs::rename(temporary, path, error);
+        if (error)
+        {
+            fs::remove(temporary, error);
+            return false;
+        }
+
+        return true;
     }
     //!
 }
@@ -206,6 +403,27 @@ int main(int argc, char* argv[])
             return;
         }
 
+        if (state.mode == mnemosyth::mode::Mode::Insert)
+        {
+            if (key == "Esc")
+            {
+                const auto cancel = operations.find("editor_cancel");
+                if (cancel != operations.end()) cancel->second();
+            }
+            else if (key == "Ctrl+Return" || key == "Ctrl+KP_Enter")
+            {
+                const auto apply = operations.find("editor_apply");
+                if (apply != operations.end()) apply->second();
+            }
+            else
+            {
+                HandleEditorKey(state, key);
+            }
+
+            refresh_view();
+            return;
+        }
+
         if (key == "Esc" && (state.searchActive || !state.searchQuery.empty()))
         {
             state.searchActive = false;
@@ -298,6 +516,13 @@ int main(int argc, char* argv[])
         return 1;
     }
 
+    const auto window_state_path = WindowStatePath(data_path);
+    WindowManager::Geometry window_geometry;
+    if (LoadWindowGeometry(window_state_path, window_geometry))
+    {
+        window.setGeometry(window_geometry);
+    }
+
     refresh_view();
 
     // Global key insert
@@ -309,8 +534,13 @@ int main(int argc, char* argv[])
     }
     window.registerGlobalHotkeys(global_keys);
 
-    window.show();
     window.run();
+
+    if (window.getGeometry(window_geometry))
+    {
+        SaveWindowGeometry(window_state_path, window_geometry);
+    }
+
     window.destroy();
 
     return 0;

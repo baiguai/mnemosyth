@@ -1,5 +1,6 @@
 #pragma once
 
+#include <array>
 #include <cstddef>
 #include <string>
 #include <vector>
@@ -40,6 +41,9 @@ namespace mnemosyth::app
         std::vector<std::vector<std::size_t>> markPaths;
         PromptKind prompt { PromptKind::None };
         std::string promptText;
+        std::array<unsigned char, 16> editorClipId { };
+        std::string editorText;
+        std::size_t editorCursor { 0 };
     };
     //<<
     //!

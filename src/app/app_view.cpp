@@ -9,6 +9,7 @@
 #include "../clip/clip_store.hpp"
 #include "../mode/mode.hpp"
 #include "../window/window_manager.hpp"
+#include "editor.hpp"
 #include "search.hpp"
 
 namespace mnemosyth::app
@@ -135,20 +136,16 @@ namespace mnemosyth::app
 
         /*!m
             Editor Rows
-        */
-        std::vector<ViewRow> EditorRows(const clips::ClipStore& clips)
-        {
-            const auto& items = clips.Items();
-            if (items.empty() || clips.Selected() >= items.size())
-            {
-                return { { "No clip selected.", "No clip selected.", "" } };
-            }
 
-            const std::string& text = items[clips.Selected()].text;
-            if (text.empty())
-            {
-                return { { "1  (empty clip)", "", "" } };
-            }
+            Renders the multiline clip editor with line numbers and a caret on
+            the active line.
+        */
+        std::vector<ViewRow> EditorRows(const AppState& state)
+        {
+            const std::string& text = state.editorText;
+            const std::size_t cursor = std::min(
+                state.editorCursor, text.size());
+            const std::size_t cursorLine = EditorLineIndex(text, cursor);
 
             std::vector<ViewRow> rows;
             std::size_t lineNumber = 1;
@@ -157,16 +154,30 @@ namespace mnemosyth::app
             while (start <= text.size())
             {
                 const std::size_t end = text.find('\n', start);
-                std::string line = text.substr(
-                    start,
-                    end == std::string::npos ? std::string::npos : end - start);
+                const std::size_t contentEnd = end == std::string::npos
+                    ? text.size()
+                    : end;
+                const std::size_t lineEnd = contentEnd > start
+                    && text[contentEnd - 1] == '\r'
+                    ? contentEnd - 1
+                    : contentEnd;
+                const std::string searchLine = text.substr(
+                    start, lineEnd - start);
+                std::string line = searchLine;
 
-                if (!line.empty() && line.back() == '\r') line.pop_back();
+                if (lineNumber - 1 == cursorLine)
+                {
+                    const std::size_t column = cursor >= start
+                        ? std::min(cursor - start, line.size())
+                        : 0;
+                    line.insert(line.begin()
+                        + static_cast<std::ptrdiff_t>(column), '|');
+                }
 
                 rows.push_back(
                 {
                     PadRight(std::to_string(lineNumber), 4) + " " + line,
-                    line,
+                    searchLine,
                     ""
                 });
 
@@ -297,7 +308,7 @@ namespace mnemosyth::app
             }
 
             case mode::Mode::Insert:
-                allRows = EditorRows(clips);
+                allRows = EditorRows(state);
                 break;
 
             case mode::Mode::Marks:
@@ -468,7 +479,13 @@ namespace mnemosyth::app
         {
             selected = has_query ? state.viewSelected : clips.DisplaySelected();
         }
-        else if (state.mode != mode::Mode::Insert)
+        else if (state.mode == mode::Mode::Insert)
+        {
+            const std::size_t cursor = std::min(
+                state.editorCursor, state.editorText.size());
+            selected = EditorLineIndex(state.editorText, cursor);
+        }
+        else
         {
             selected = state.viewSelected;
         }
@@ -505,6 +522,17 @@ namespace mnemosyth::app
         if (state.mode == mode::Mode::Marks)
         {
             modeLabel += " " + clips.MarkPath();
+        }
+        else if (state.mode == mode::Mode::Insert)
+        {
+            const std::size_t cursor = std::min(
+                state.editorCursor, state.editorText.size());
+            const std::size_t line = EditorLineIndex(state.editorText, cursor)
+                                   + 1;
+            const std::size_t column = cursor
+                - EditorLineStart(state.editorText, cursor) + 1;
+            modeLabel += " " + std::to_string(line) + ":"
+                       + std::to_string(column);
         }
 
         window.setMode(modeLabel);

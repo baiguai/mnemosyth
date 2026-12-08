@@ -27,6 +27,14 @@ class WindowManager
         using KeyHandler = std::function<void(const std::string&)>;
         using ClipboardHandler = std::function<void(const std::string&)>;
 
+        struct Geometry
+        {
+            int x { 0 };
+            int y { 0 };
+            int width { 0 };
+            int height { 0 };
+        };
+
         void registerGlobalHotkeys(const std::vector<std::string>& combos);
         void setKeyHandler(KeyHandler handler) { key_handler_ = std::move(handler); }
 
@@ -47,6 +55,8 @@ class WindowManager
         void setSearch(const std::string& search);
         void setClipboardText(const std::string& text);
         void setList(std::vector<std::string> rows, std::size_t selected);
+        bool getGeometry(Geometry& geometry) const;
+        void setGeometry(const Geometry& geometry);
         void refresh();
 
         bool create (int width = 800, int height = 600, const char* title = "Mnemosyth");

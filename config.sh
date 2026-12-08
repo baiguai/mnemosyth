@@ -7,6 +7,7 @@ APP_NAME="mnemosyth"
 SOURCES=(
     "src/main.cpp"
     "src/app/app_view.cpp"
+    "src/app/editor.cpp"
     "src/app/search.cpp"
     "src/config/config.cpp"
     "src/crypto/secret_box.cpp"
