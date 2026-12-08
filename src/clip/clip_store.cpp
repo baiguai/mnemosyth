@@ -520,6 +520,16 @@ namespace mnemosyth::clips
     //!
 
     /*!m
+        Select Storage Index
+    */
+    void ClipStore::SelectStorage(std::size_t clipIndex)
+    {
+        if (clipIndex >= clips_.size()) return;
+        selected_ = clipIndex;
+    }
+    //!
+
+    /*!m
         Pinned Clip Count
     */
     std::size_t ClipStore::PinnedCount() const
@@ -535,20 +545,19 @@ namespace mnemosyth::clips
     //!
 
     /*!m
-        Pin Selected Clip
+        Pin Clip At Index
 
-        Marks the currently selected clip as pinned and persists the vault.
+        Marks the clip at the given storage index as pinned and persists it.
     */
-    bool ClipStore::PinSelected(std::string& error)
+    bool ClipStore::PinAt(std::size_t clipIndex, std::string& error)
     {
-        if (clips_.empty()) return true;
-        if (selected_ >= clips_.size()) return true;
-        if (clips_[selected_].pinned) return true;
+        if (clipIndex >= clips_.size()) return true;
+        if (clips_[clipIndex].pinned) return true;
 
-        clips_[selected_].pinned = true;
+        clips_[clipIndex].pinned = true;
         if (!Save(error))
         {
-            clips_[selected_].pinned = false;
+            clips_[clipIndex].pinned = false;
             return false;
         }
 
@@ -557,15 +566,26 @@ namespace mnemosyth::clips
     //!
 
     /*!m
-        Delete Selected Clip
+        Pin Selected Clip
 
-        Deletes the currently selected clip regardless of its pinned state.
+        Marks the currently selected clip as pinned and persists the vault.
     */
-    bool ClipStore::DeleteSelected(std::string& error)
+    bool ClipStore::PinSelected(std::string& error)
     {
-        if (clips_.empty() || selected_ >= clips_.size()) return true;
+        return PinAt(selected_, error);
+    }
+    //!
 
-        const std::size_t clipIndex = selected_;
+    /*!m
+        Delete Clip At Index
+
+        Deletes the clip at the given storage index regardless of its pinned
+        state.
+    */
+    bool ClipStore::DeleteAt(std::size_t clipIndex, std::string& error)
+    {
+        if (clipIndex >= clips_.size()) return true;
+
         const std::size_t previousSelected = selected_;
         Clip removed = clips_[clipIndex];
 
@@ -594,6 +614,17 @@ namespace mnemosyth::clips
         }
 
         return true;
+    }
+    //!
+
+    /*!m
+        Delete Selected Clip
+
+        Deletes the currently selected clip regardless of its pinned state.
+    */
+    bool ClipStore::DeleteSelected(std::string& error)
+    {
+        return DeleteAt(selected_, error);
     }
     //!
 

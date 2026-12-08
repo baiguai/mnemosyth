@@ -45,7 +45,9 @@ namespace mnemosyth::clips
             bool Open(std::string& error);
             bool Save(std::string& error);
             bool Add(std::string text, std::string& error);
+            bool PinAt(std::size_t clipIndex, std::string& error);
             bool PinSelected(std::string& error);
+            bool DeleteAt(std::size_t clipIndex, std::string& error);
             bool DeleteSelected(std::string& error);
             bool DeletePinnedAtDisplayIndex(std::size_t displayIndex, std::string& error);
 
@@ -60,6 +62,7 @@ namespace mnemosyth::clips
             void SelectPrevious();
             void SelectFirst();
             void SelectLast();
+            void SelectStorage(std::size_t clipIndex);
             //<<
 
         private:

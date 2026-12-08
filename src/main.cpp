@@ -43,6 +43,22 @@ namespace
     //!
 
     /*!m
+        Search Character
+
+        Converts a printable key token into a character for the search input.
+    */
+    std::string SearchCharacter(const std::string& key)
+    {
+        if (key.size() != 1) return {};
+
+        const unsigned char ch = static_cast<unsigned char>(key[0]);
+        if (ch < 0x20 || ch > 0x7e) return {};
+
+        return key;
+    }
+    //!
+
+    /*!m
         Data Path Method
 
         Resolves the data directory next to the executable. Falls back to the
@@ -152,6 +168,63 @@ int main(int argc, char* argv[])
                 operation->second();
                 refresh_view();
             }
+            return;
+        }
+
+        if (key == "Esc" && (state.searchActive || !state.searchQuery.empty()))
+        {
+            state.searchActive = false;
+            state.searchQuery.clear();
+            state.viewSelected = 0;
+            refresh_view();
+            return;
+        }
+
+        if (state.searchActive)
+        {
+            if (key == "Return" || key == "KP_Enter")
+            {
+                if (state.mode == mnemosyth::mode::Mode::Help)
+                {
+                    state.searchActive = false;
+                    refresh_view();
+                    return;
+                }
+
+                const auto copy = operations.find("copy_selected");
+                if (copy != operations.end()) copy->second();
+
+                refresh_view();
+                return;
+            }
+
+            if (key == "Up" || key == "Down")
+            {
+                const auto select = operations.find(
+                    key == "Up" ? "select_prev" : "select_next");
+
+                if (select != operations.end()) select->second();
+
+                refresh_view();
+                return;
+            }
+
+            if (key == "BackSpace")
+            {
+                if (!state.searchQuery.empty()) state.searchQuery.pop_back();
+                state.viewSelected = 0;
+                refresh_view();
+                return;
+            }
+
+            const std::string character = SearchCharacter(key);
+            if (!character.empty())
+            {
+                state.searchQuery += character;
+                state.viewSelected = 0;
+                refresh_view();
+            }
+
             return;
         }
 

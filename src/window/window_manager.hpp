@@ -44,6 +44,8 @@ class WindowManager
         void stop() { running_ = false; }
 
         void setMode(const std::string& mode);
+        void setSearch(const std::string& search);
+        void setClipboardText(const std::string& text);
         void setList(std::vector<std::string> rows, std::size_t selected);
         void refresh();
 
