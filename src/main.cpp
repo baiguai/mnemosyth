@@ -7,8 +7,10 @@
 #include <vector>
 
 #include "app/app_state.hpp"
+#include "app/app_view.hpp"
 #include "clip/clip_store.hpp"
 #include "config/config.hpp"
+#include "mode/mode.hpp"
 #include "operations/operations.hpp"
 #include "window/window_manager.hpp"
 
@@ -39,6 +41,31 @@ namespace
         return path;
     }
     //!
+
+    /*!m
+        Data Path Method
+
+        Resolves the data directory next to the executable. Falls back to the
+        working directory when the executable path has no parent component.
+    */
+    std::filesystem::path DataPath(int argc, char* argv[])
+    {
+        namespace fs = std::filesystem;
+
+        fs::path path;
+        if (argc > 0 && argv[0])
+        {
+            path = fs::path(argv[0]).parent_path() / "data";
+        }
+
+        if (path.empty())
+        {
+            path = "data";
+        }
+
+        return path;
+    }
+    //!
 }
 //!
 
@@ -52,7 +79,8 @@ int main(int argc, char* argv[])
     WindowManager window;
     mnemosyth::app::AppState state;
 
-    mnemosyth::clips::ClipStore clips("clips");
+    const auto data_path = DataPath(argc, argv);
+    mnemosyth::clips::ClipStore clips(data_path);
     std::string clip_error;
     if (!clips.Open(clip_error))
     {
@@ -61,7 +89,7 @@ int main(int argc, char* argv[])
     }
 
     mnemosyth::operations::OperationMap operations;
-    mnemosyth::operations::RegisterOperations(operations, window, clips);
+    mnemosyth::operations::RegisterOperations(operations, window, clips, state);
 
     std::set<std::string> operation_names;
     for (const auto& entry : operations)
@@ -82,61 +110,79 @@ int main(int argc, char* argv[])
 
 
     // Bindings for the MODES
-    std::map<std::string, std::string> normal_bindings;
+    std::map<std::string, std::map<std::string, std::string>> mode_bindings;
     std::map<std::string, std::string> global_bindings;
-
-
 
     if (config_ok)
     {
         for (const auto& binding : bindings)
         {
-            if (binding.mode == "NORMAL" && binding.key != "-")
-            {
-                normal_bindings[binding.key] = binding.operation;
-            }
+            if (binding.key == "-") continue;
 
-            if (binding.mode == "GLOBAL" && binding.key != "-")
+            mode_bindings[binding.mode][binding.key] = binding.operation;
+
+            if (binding.mode == "GLOBAL")
             {
                 global_bindings[binding.key] = binding.operation;
             }
         }
     }
 
-    window.setKeyHandler(
-        [&window, config_ok, &normal_bindings, &global_bindings, &operations](
-            const std::string& key)
+    auto refresh_view = [&]()
+    {
+        mnemosyth::app::RefreshView(state, window, clips, bindings);
+    };
+
+    window.setKeyHandler([&window, config_ok, &mode_bindings, &global_bindings,
+                          &operations, &state, &refresh_view](const std::string& key)
+    {
+        if (!config_ok)
         {
-            if (!config_ok)
-            {
-                if (key == "q" || key == "Q") window.stop();
-                return;
-            }
+            if (key == "q" || key == "Q") window.stop();
+            return;
+        }
 
-            // Handle GLOBAL keys
-            const auto global = global_bindings.find(key);
-            if (global != global_bindings.end())
+        // Handle GLOBAL keys
+        const auto global = global_bindings.find(key);
+        if (global != global_bindings.end())
+        {
+            const auto operation = operations.find(global->second);
+            if (operation != operations.end())
             {
-                const auto operation = operations.find(global->second);
-                if (operation != operations.end())
-                {
-                    operation->second();
-                }
-                return;
+                operation->second();
+                refresh_view();
             }
+            return;
+        }
 
-            // Handle NORMAL keys
-            const auto binding = normal_bindings.find(key);
-            if (binding != normal_bindings.end())
-            {
-                const auto operation = operations.find(binding->second);
-                if (operation != operations.end())
-                {
-                    operation->second();
-                }
-                return;
-            }
-        });
+        // Handle keys for the active mode
+        const auto mode = mode_bindings.find(
+            mnemosyth::mode::ModeName(state.mode));
+
+        if (mode == mode_bindings.end()) return;
+
+        const auto binding = mode->second.find(key);
+        if (binding == mode->second.end()) return;
+
+        const auto operation = operations.find(binding->second);
+        if (operation == operations.end()) return;
+
+        operation->second();
+        refresh_view();
+    });
+
+    window.setClipboardHandler([&clips, &refresh_view](const std::string& text)
+    {
+        std::string error;
+        if (!clips.Add(text, error))
+        {
+            std::cerr << "Cannot store clipboard text: " << error << "\n";
+            return;
+        }
+
+        refresh_view();
+    });
+
 
     if (!window.create(800, 600, "Mnemosyth"))
     {
@@ -144,8 +190,7 @@ int main(int argc, char* argv[])
         return 1;
     }
 
-    window.setMode(mnemosyth::mode::ModeName(state.mode));
-    window.setList(clips.DisplayRows(), clips.Selected());
+    refresh_view();
 
     // Global key insert
     std::vector<std::string> global_keys;

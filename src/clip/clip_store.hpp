@@ -45,18 +45,27 @@ namespace mnemosyth::clips
             bool Open(std::string& error);
             bool Save(std::string& error);
             bool Add(std::string text, std::string& error);
+            bool PinSelected(std::string& error);
+            bool DeleteSelected(std::string& error);
+            bool DeletePinnedAtDisplayIndex(std::size_t displayIndex, std::string& error);
 
             const std::vector<Clip>& Items() const { return clips_; }
             std::vector<std::string> DisplayRows() const;
+            std::vector<std::string> PinnedDisplayRows() const;
             std::size_t Selected() const { return selected_; }
+            std::size_t DisplaySelected() const;
+            std::size_t PinnedCount() const;
 
             void SelectNext();
             void SelectPrevious();
+            void SelectFirst();
+            void SelectLast();
             //<<
 
         private:
             //>>
             bool LoadVault(std::string& error);
+            std::vector<std::string> BuildDisplayRows(bool pinnedOnly) const;
 
             std::filesystem::path clips_dir_;
             std::filesystem::path key_path_;
