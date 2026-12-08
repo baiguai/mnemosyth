@@ -17,6 +17,23 @@
 #include "operations/operations.hpp"
 #include "window/window_manager.hpp"
 
+/*[/Introduction]
+Mnemosyth is a Modal-based clipboard manager.
+The various modes that are available in this app are:
+
+GLOBAL - for keys that can be used in any mode.
+NORMAL - main clips navigation and management.
+INSERT - edit the currently selected clip.
+MARKS - navigate and manage / use bookmarked clips and groups.
+PINNED - navigate and manage / use pinned clips.
+CONFIG - manage application settings.
+HELP - navigate key bindings reference, view binding full documentation.
+*/
+
+//!_structure=/Project Structure=../
+
+
+
 /*!
     Main Helper Methods
 */
