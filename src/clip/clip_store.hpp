@@ -54,6 +54,8 @@ namespace mnemosyth::clips
 
             void SelectNext();
             void SelectPrevious();
+            void SelectFirst();
+            void SelectLast();
             //<<
 
         private:

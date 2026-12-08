@@ -494,4 +494,28 @@ namespace mnemosyth::clips
         if (selected_ + 1 < clips_.size()) ++selected_;
     }
     //!
+
+    /*!m
+        Select First Clip
+
+        Moves up to the newest clip.
+    */
+    void ClipStore::SelectFirst()
+    {
+        if (clips_.empty()) return;
+        selected_ = 0;
+    }
+    //!
+
+    /*!m
+        Select Last Clip
+
+        Moves down to the oldest clip.
+    */
+    void ClipStore::SelectLast()
+    {
+        if (clips_.empty()) return;
+        selected_ = clips_.size() - 1;
+    }
+    //!
 }

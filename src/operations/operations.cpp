@@ -74,7 +74,50 @@ namespace mnemosyth::operations
                 case mode::Mode::Marks:
                 case mode::Mode::Config:
                 case mode::Mode::Help:
+                    state.viewSelected = 0;
+                    break;
+
+                case mode::Mode::Insert:
+                    break;
+            }
+        };
+
+        operations["select_first"] = [&state, &clips]
+        {
+            switch (state.mode)
+            {
+                case mode::Mode::Normal:
+                    clips.SelectFirst();
+                    break;
+
+                case mode::Mode::Pinned:
+                case mode::Mode::Marks:
+                case mode::Mode::Config:
+                case mode::Mode::Help:
                     if (state.viewSelected > 0) --state.viewSelected;
+                    break;
+
+                case mode::Mode::Insert:
+                    break;
+            }
+        };
+
+        operations["select_last"] = [&state, &clips]
+        {
+            switch (state.mode)
+            {
+                case mode::Mode::Normal:
+                    clips.SelectLast();
+                    break;
+
+                case mode::Mode::Pinned:
+                case mode::Mode::Marks:
+                case mode::Mode::Config:
+                case mode::Mode::Help:
+                    if (state.viewSelected + 1 < state.viewCount)
+                    {
+                        state.viewSelected = state.viewCount - 1;
+                    }
                     break;
 
                 case mode::Mode::Insert:
