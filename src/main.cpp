@@ -171,6 +171,41 @@ int main(int argc, char* argv[])
             return;
         }
 
+        if (state.prompt != mnemosyth::app::PromptKind::None)
+        {
+            if (key == "Esc")
+            {
+                state.prompt = mnemosyth::app::PromptKind::None;
+                state.promptText.clear();
+                refresh_view();
+                return;
+            }
+
+            if (key == "Return" || key == "KP_Enter")
+            {
+                const auto accept = operations.find("mark_prompt_accept");
+                if (accept != operations.end()) accept->second();
+                refresh_view();
+                return;
+            }
+
+            if (key == "BackSpace")
+            {
+                if (!state.promptText.empty()) state.promptText.pop_back();
+                refresh_view();
+                return;
+            }
+
+            const std::string character = SearchCharacter(key);
+            if (!character.empty())
+            {
+                state.promptText += character;
+                refresh_view();
+            }
+
+            return;
+        }
+
         if (key == "Esc" && (state.searchActive || !state.searchQuery.empty()))
         {
             state.searchActive = false;

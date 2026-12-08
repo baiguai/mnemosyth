@@ -36,6 +36,9 @@ namespace mnemosyth::operations
             state.searchQuery.clear();
             state.clipIndices.clear();
             state.pinnedIndices.clear();
+            state.markIndices.clear();
+            state.prompt = app::PromptKind::None;
+            state.promptText.clear();
         };
 
         operations["mode_normal"] = [setMode] { setMode(mode::Mode::Normal); };
@@ -54,24 +57,42 @@ namespace mnemosyth::operations
 
         operations["copy_selected"] = [&state, &clips, &window]
         {
-            std::size_t index = clips.Selected();
+            std::string text;
 
             if (state.mode == mode::Mode::Normal)
             {
                 if (state.viewSelected >= state.clipIndices.size()) return;
-                index = state.clipIndices[state.viewSelected];
+                const auto& items = clips.Items();
+                const std::size_t index = state.clipIndices[state.viewSelected];
+                if (index >= items.size()) return;
+                text = items[index].text;
             }
             else if (state.mode == mode::Mode::Pinned)
             {
                 if (state.viewSelected >= state.pinnedIndices.size()) return;
-                index = state.pinnedIndices[state.viewSelected];
+                const auto& items = clips.Items();
+                const std::size_t index = state.pinnedIndices[state.viewSelected];
+                if (index >= items.size()) return;
+                text = items[index].text;
+            }
+            else if (state.mode == mode::Mode::Marks)
+            {
+                if (state.viewSelected >= state.markIndices.size()) return;
+                const auto& children = clips.MarkChildren();
+                const std::size_t index = state.markIndices[state.viewSelected];
+                if (index >= children.size()) return;
+                if (children[index].kind != mnemosyth::clips::MarkNode::Kind::Clip) return;
+                text = children[index].text;
+            }
+            else
+            {
+                const std::size_t index = clips.Selected();
+                const auto& items = clips.Items();
+                if (index >= items.size()) return;
+                text = items[index].text;
             }
 
-            const auto& items = clips.Items();
-            if (index >= items.size()) return;
-
             const bool filtered = state.searchActive || !state.searchQuery.empty();
-            const std::string text = items[index].text;
             window.setClipboardText(text);
 
             std::string error;
@@ -88,6 +109,7 @@ namespace mnemosyth::operations
                 state.viewCount = 0;
                 state.clipIndices.clear();
                 state.pinnedIndices.clear();
+                state.markIndices.clear();
             }
 
             state.searchActive = false;
@@ -127,6 +149,93 @@ namespace mnemosyth::operations
             {
                 std::cerr << "Cannot delete pinned clip: " << error << "\n";
             }
+        };
+
+        operations["delete_selected_marks"] = [&state, &clips]
+        {
+            if (state.viewSelected >= state.markIndices.size()) return;
+
+            std::string error;
+            if (!clips.DeleteMarkAt(state.markIndices[state.viewSelected], error))
+            {
+                std::cerr << "Cannot delete mark: " << error << "\n";
+            }
+        };
+
+        operations["mark_add_clip"] = [&state, &clips]
+        {
+            std::string error;
+            if (!clips.AddMarkClip(clips.Selected(), error))
+            {
+                std::cerr << "Cannot add mark clip: " << error << "\n";
+                return;
+            }
+
+            const auto& children = clips.MarkChildren();
+            if (!children.empty()) state.viewSelected = children.size() - 1;
+        };
+
+        operations["mark_new_folder"] = [&state]
+        {
+            state.prompt = app::PromptKind::NewMarkFolder;
+            state.promptText.clear();
+            state.searchActive = false;
+            state.searchQuery.clear();
+        };
+
+        operations["mark_prompt_accept"] = [&state, &clips]
+        {
+            if (state.prompt != app::PromptKind::NewMarkFolder) return;
+
+            const std::string name = state.promptText;
+            state.prompt = app::PromptKind::None;
+            state.promptText.clear();
+
+            if (name.empty()) return;
+
+            std::string error;
+            if (!clips.AddMarkFolder(name, error))
+            {
+                std::cerr << "Cannot add mark folder: " << error << "\n";
+                return;
+            }
+
+            const auto& children = clips.MarkChildren();
+            if (!children.empty()) state.viewSelected = children.size() - 1;
+        };
+
+        operations["mark_enter_folder"] = [&state, &clips]
+        {
+            if (state.viewSelected >= state.markIndices.size()) return;
+
+            const auto& children = clips.MarkChildren();
+            const std::size_t index = state.markIndices[state.viewSelected];
+            if (index >= children.size()) return;
+            if (children[index].kind != mnemosyth::clips::MarkNode::Kind::Folder)
+            {
+                return;
+            }
+
+            std::string error;
+            if (!clips.EnterMarkFolder(index, error))
+            {
+                std::cerr << "Cannot enter mark folder: " << error << "\n";
+                return;
+            }
+
+            state.viewSelected = 0;
+            state.searchActive = false;
+            state.searchQuery.clear();
+        };
+
+        operations["mark_parent"] = [&state, &clips]
+        {
+            if (clips.MarkPath() == "/") return;
+
+            clips.ParentMarkFolder();
+            state.viewSelected = 0;
+            state.searchActive = false;
+            state.searchQuery.clear();
         };
 
         operations["select_next"] = [&state, &clips]

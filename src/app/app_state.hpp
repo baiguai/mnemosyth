@@ -9,6 +9,20 @@
 namespace mnemosyth::app
 {
     /*!
+        Prompt Kind Enum
+
+        Identifies the text-input prompt currently awaiting input.
+    */
+    //>>
+    enum class PromptKind
+    {
+        None,
+        NewMarkFolder
+    };
+    //<<
+    //!
+
+    /*!
         App State Struct
 
         ----
@@ -23,6 +37,9 @@ namespace mnemosyth::app
         std::string searchQuery;
         std::vector<std::size_t> clipIndices;
         std::vector<std::size_t> pinnedIndices;
+        std::vector<std::size_t> markIndices;
+        PromptKind prompt { PromptKind::None };
+        std::string promptText;
     };
     //<<
     //!

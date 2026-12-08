@@ -44,6 +44,41 @@ namespace mnemosyth::app
         //!
 
         /*!m
+            Preview Text
+
+            Produces a single display line for arbitrary clip text.
+        */
+        std::string PreviewText(const std::string& text)
+        {
+            constexpr std::size_t previewLimit = 200;
+
+            std::string preview;
+            preview.reserve(std::min(text.size(), previewLimit));
+
+            for (char ch : text)
+            {
+                if (preview.size() >= previewLimit)
+                {
+                    preview += "...";
+                    break;
+                }
+
+                if (ch == '\n' || ch == '\r' || ch == '\t')
+                {
+                    preview += ' ';
+                }
+                else
+                {
+                    preview += ch;
+                }
+            }
+
+            if (preview.empty()) preview = "(empty)";
+            return preview;
+        }
+        //!
+
+        /*!m
             Editor Rows
         */
         std::vector<ViewRow> EditorRows(const clips::ClipStore& clips)
@@ -195,20 +230,37 @@ namespace mnemosyth::app
                 break;
 
             case mode::Mode::Marks:
-                allRows =
+            {
+                const auto& children = clips.MarkChildren();
+                sources.reserve(children.size());
+
+                for (std::size_t i = 0; i < children.size(); ++i)
                 {
+                    const auto& child = children[i];
+
+                    if (child.kind == mnemosyth::clips::MarkNode::Kind::Folder)
                     {
-                        "Bookmarks are not implemented yet.",
-                        "Bookmarks are not implemented yet.",
-                        ""
-                    },
-                    {
-                        "Folders, subfolders, and bookmarked clips will appear here.",
-                        "Folders, subfolders, and bookmarked clips will appear here.",
-                        ""
+                        allRows.push_back(
+                        {
+                            "> " + child.name,
+                            child.name,
+                            ""
+                        });
                     }
-                };
+                    else
+                    {
+                        allRows.push_back(
+                        {
+                            PreviewText(child.text),
+                            child.text,
+                            ""
+                        });
+                    }
+
+                    sources.push_back(i);
+                }
                 break;
+            }
 
             case mode::Mode::Pinned:
             {
@@ -268,6 +320,7 @@ namespace mnemosyth::app
 
         state.clipIndices.clear();
         state.pinnedIndices.clear();
+        state.markIndices.clear();
 
         if (state.mode == mode::Mode::Normal)
         {
@@ -276,6 +329,10 @@ namespace mnemosyth::app
         else if (state.mode == mode::Mode::Pinned)
         {
             state.pinnedIndices = filteredSources;
+        }
+        else if (state.mode == mode::Mode::Marks)
+        {
+            state.markIndices = filteredSources;
         }
 
         std::vector<std::string> rows;
@@ -304,7 +361,7 @@ namespace mnemosyth::app
                         break;
 
                     case mode::Mode::Marks:
-                        rows = EmptyRow("No bookmarks.");
+                        rows = EmptyRow("No marks.");
                         break;
 
                     case mode::Mode::Pinned:
@@ -353,13 +410,23 @@ namespace mnemosyth::app
         }
 
         std::string searchLabel;
-        if (state.searchActive || has_query)
+        if (state.prompt == PromptKind::NewMarkFolder)
+        {
+            searchLabel = "New folder: " + state.promptText + "_";
+        }
+        else if (state.searchActive || has_query)
         {
             searchLabel = "/" + state.searchQuery;
             if (state.searchActive) searchLabel += "_";
         }
 
-        window.setMode(mode::ModeName(state.mode));
+        std::string modeLabel = mode::ModeName(state.mode);
+        if (state.mode == mode::Mode::Marks)
+        {
+            modeLabel += " " + clips.MarkPath();
+        }
+
+        window.setMode(modeLabel);
         window.setSearch(searchLabel);
         window.setList(std::move(rows), selected);
     }

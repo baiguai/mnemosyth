@@ -12,6 +12,29 @@
 namespace mnemosyth::clips
 {
     /*!
+        Mark Node Struct
+
+        A folder or clip in the bookmark tree. Folders may contain other
+        folders or clips; clips carry a snapshot of their text.
+    */
+    //>>
+    struct MarkNode
+    {
+        enum class Kind
+        {
+            Folder,
+            Clip
+        };
+
+        Kind kind { Kind::Clip };
+        std::string name;
+        std::string text;
+        std::vector<MarkNode> children;
+    };
+    //<<
+    //!
+
+    /*!
         Clip Struct
 
         ----
@@ -51,6 +74,14 @@ namespace mnemosyth::clips
             bool DeleteSelected(std::string& error);
             bool DeletePinnedAtDisplayIndex(std::size_t displayIndex, std::string& error);
 
+            bool AddMarkClip(std::size_t clipIndex, std::string& error);
+            bool AddMarkFolder(const std::string& name, std::string& error);
+            bool EnterMarkFolder(std::size_t childIndex, std::string& error);
+            void ParentMarkFolder();
+            bool DeleteMarkAt(std::size_t childIndex, std::string& error);
+            const std::vector<MarkNode>& MarkChildren() const;
+            std::string MarkPath() const;
+
             const std::vector<Clip>& Items() const { return clips_; }
             std::vector<std::string> DisplayRows() const;
             std::vector<std::string> PinnedDisplayRows() const;
@@ -69,6 +100,8 @@ namespace mnemosyth::clips
             //>>
             bool LoadVault(std::string& error);
             std::vector<std::string> BuildDisplayRows(bool pinnedOnly) const;
+            MarkNode* CurrentMarkFolder();
+            const MarkNode* CurrentMarkFolder() const;
 
             std::filesystem::path clips_dir_;
             std::filesystem::path key_path_;
@@ -79,6 +112,9 @@ namespace mnemosyth::clips
 
             std::vector<Clip> clips_;
             std::size_t selected_ { 0 };
+
+            MarkNode mark_root_ { MarkNode::Kind::Folder, "", "", { } };
+            std::vector<std::size_t> mark_path_;
             //<<
     };
     //!
