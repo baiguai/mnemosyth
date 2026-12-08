@@ -862,7 +862,7 @@ namespace
     {
         if (!impl_) return;
 
-        impl_->modeLabel = mode;
+        impl_->modeLabel = mode + "    ? - help";
         refresh();
     }
 //!
