@@ -36,7 +36,7 @@ namespace mnemosyth::operations
             state.searchQuery.clear();
             state.clipIndices.clear();
             state.pinnedIndices.clear();
-            state.markIndices.clear();
+            state.markPaths.clear();
             state.prompt = app::PromptKind::None;
             state.promptText.clear();
         };
@@ -77,12 +77,11 @@ namespace mnemosyth::operations
             }
             else if (state.mode == mode::Mode::Marks)
             {
-                if (state.viewSelected >= state.markIndices.size()) return;
-                const auto& children = clips.MarkChildren();
-                const std::size_t index = state.markIndices[state.viewSelected];
-                if (index >= children.size()) return;
-                if (children[index].kind != mnemosyth::clips::MarkNode::Kind::Clip) return;
-                text = children[index].text;
+                if (state.viewSelected >= state.markPaths.size()) return;
+                const auto* node = clips.MarkNodeAt(state.markPaths[state.viewSelected]);
+                if (!node) return;
+                if (node->kind != mnemosyth::clips::MarkNode::Kind::Clip) return;
+                text = node->text;
             }
             else
             {
@@ -109,7 +108,7 @@ namespace mnemosyth::operations
                 state.viewCount = 0;
                 state.clipIndices.clear();
                 state.pinnedIndices.clear();
-                state.markIndices.clear();
+                state.markPaths.clear();
             }
 
             state.searchActive = false;
@@ -153,10 +152,10 @@ namespace mnemosyth::operations
 
         operations["delete_selected_marks"] = [&state, &clips]
         {
-            if (state.viewSelected >= state.markIndices.size()) return;
+            if (state.viewSelected >= state.markPaths.size()) return;
 
             std::string error;
-            if (!clips.DeleteMarkAt(state.markIndices[state.viewSelected], error))
+            if (!clips.DeleteMarkPath(state.markPaths[state.viewSelected], error))
             {
                 std::cerr << "Cannot delete mark: " << error << "\n";
             }
@@ -206,20 +205,17 @@ namespace mnemosyth::operations
 
         operations["mark_enter_folder"] = [&state, &clips]
         {
-            if (state.viewSelected >= state.markIndices.size()) return;
+            if (state.viewSelected >= state.markPaths.size()) return;
 
-            const auto& children = clips.MarkChildren();
-            const std::size_t index = state.markIndices[state.viewSelected];
-            if (index >= children.size()) return;
-            if (children[index].kind != mnemosyth::clips::MarkNode::Kind::Folder)
+            const auto& path = state.markPaths[state.viewSelected];
+            const auto* node = clips.MarkNodeAt(path);
+            if (!node || node->kind != mnemosyth::clips::MarkNode::Kind::Folder)
             {
                 return;
             }
 
-            std::string error;
-            if (!clips.EnterMarkFolder(index, error))
+            if (!clips.EnterMarkPath(path))
             {
-                std::cerr << "Cannot enter mark folder: " << error << "\n";
                 return;
             }
 

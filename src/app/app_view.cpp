@@ -79,6 +79,61 @@ namespace mnemosyth::app
         //!
 
         /*!m
+            Append Global Mark Rows
+
+            Flattens the entire mark tree with folder-qualified row labels.
+        */
+        void AppendGlobalMarkRows(
+            const std::vector<mnemosyth::clips::MarkNode>& children,
+            std::vector<std::size_t>& path,
+            std::vector<std::string>& folders,
+            std::vector<ViewRow>& rows,
+            std::vector<std::vector<std::size_t>>& paths)
+        {
+            std::string parent = "/";
+            for (const auto& folder : folders)
+            {
+                parent += folder;
+                parent += "/";
+            }
+
+            for (std::size_t i = 0; i < children.size(); ++i)
+            {
+                const auto& child = children[i];
+                path.push_back(i);
+
+                if (child.kind == mnemosyth::clips::MarkNode::Kind::Folder)
+                {
+                    rows.push_back(
+                    {
+                        "> " + parent + child.name,
+                        child.name,
+                        ""
+                    });
+                    paths.push_back(path);
+
+                    folders.push_back(child.name);
+                    AppendGlobalMarkRows(
+                        child.children, path, folders, rows, paths);
+                    folders.pop_back();
+                }
+                else
+                {
+                    rows.push_back(
+                    {
+                        parent + " " + PreviewText(child.text),
+                        child.text,
+                        ""
+                    });
+                    paths.push_back(path);
+                }
+
+                path.pop_back();
+            }
+        }
+        //!
+
+        /*!m
             Editor Rows
         */
         std::vector<ViewRow> EditorRows(const clips::ClipStore& clips)
@@ -194,7 +249,8 @@ namespace mnemosyth::app
 
         Builds and filters the rows for the current mode and pushes them to the
         window. Normal and pinned modes retain a map from visible rows back to
-        their storage indices so actions target the filtered selection.
+        their storage indices; marks retain absolute tree paths so actions
+        target filtered and globally searched rows.
     */
     void RefreshView(AppState& state, WindowManager& window,
                      clips::ClipStore& clips,
@@ -202,6 +258,21 @@ namespace mnemosyth::app
     {
         std::vector<ViewRow> allRows;
         std::vector<std::size_t> sources;
+        std::vector<std::vector<std::size_t>> sourcePaths;
+
+        const bool has_query = !state.searchQuery.empty();
+        const bool help_key_only = state.mode == mode::Mode::Help
+            && has_query
+            && state.searchQuery.front() == ':';
+        const bool marks_scoped = state.mode == mode::Mode::Marks
+            && has_query
+            && state.searchQuery.front() == ':';
+        const bool marks_global = state.mode == mode::Mode::Marks
+            && has_query
+            && !marks_scoped;
+
+        std::string query = state.searchQuery;
+        if (help_key_only || marks_scoped) query = query.substr(1);
 
         switch (state.mode)
         {
@@ -231,8 +302,19 @@ namespace mnemosyth::app
 
             case mode::Mode::Marks:
             {
+                if (marks_global)
+                {
+                    std::vector<std::size_t> path;
+                    std::vector<std::string> folders;
+                    AppendGlobalMarkRows(
+                        clips.MarkRoot().children, path, folders,
+                        allRows, sourcePaths);
+                    break;
+                }
+
                 const auto& children = clips.MarkChildren();
-                sources.reserve(children.size());
+                const auto basePath = clips.MarkCurrentPath();
+                sourcePaths.reserve(children.size());
 
                 for (std::size_t i = 0; i < children.size(); ++i)
                 {
@@ -257,7 +339,9 @@ namespace mnemosyth::app
                         });
                     }
 
-                    sources.push_back(i);
+                    auto path = basePath;
+                    path.push_back(i);
+                    sourcePaths.push_back(std::move(path));
                 }
                 break;
             }
@@ -294,16 +378,9 @@ namespace mnemosyth::app
                 break;
         }
 
-        const bool has_query = !state.searchQuery.empty();
-        const bool help_key_only = state.mode == mode::Mode::Help
-            && !state.searchQuery.empty()
-            && state.searchQuery.front() == ':';
-        const std::string query = help_key_only
-            ? state.searchQuery.substr(1)
-            : state.searchQuery;
-
         std::vector<ViewRow> filteredRows;
         std::vector<std::size_t> filteredSources;
+        std::vector<std::vector<std::size_t>> filteredSourcePaths;
 
         for (std::size_t i = 0; i < allRows.size(); ++i)
         {
@@ -316,11 +393,15 @@ namespace mnemosyth::app
 
             filteredRows.push_back(row);
             if (i < sources.size()) filteredSources.push_back(sources[i]);
+            if (i < sourcePaths.size())
+            {
+                filteredSourcePaths.push_back(sourcePaths[i]);
+            }
         }
 
         state.clipIndices.clear();
         state.pinnedIndices.clear();
-        state.markIndices.clear();
+        state.markPaths.clear();
 
         if (state.mode == mode::Mode::Normal)
         {
@@ -332,7 +413,7 @@ namespace mnemosyth::app
         }
         else if (state.mode == mode::Mode::Marks)
         {
-            state.markIndices = filteredSources;
+            state.markPaths = filteredSourcePaths;
         }
 
         std::vector<std::string> rows;

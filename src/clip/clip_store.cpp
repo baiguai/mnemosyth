@@ -864,6 +864,110 @@ namespace mnemosyth::clips
     //!
 
     /*!m
+        Mark Node At
+
+        Returns the node at an absolute mark path, or null when the path is
+        invalid.
+    */
+    const MarkNode* ClipStore::MarkNodeAt(
+        const std::vector<std::size_t>& path) const
+    {
+        const MarkNode* node = &mark_root_;
+
+        for (const std::size_t index : path)
+        {
+            if (node->kind != MarkNode::Kind::Folder
+                || index >= node->children.size())
+            {
+                return nullptr;
+            }
+
+            node = &node->children[index];
+        }
+
+        return node;
+    }
+    //!
+
+    /*!m
+        Enter Mark Path
+
+        Moves directly to an absolute folder path.
+    */
+    bool ClipStore::EnterMarkPath(const std::vector<std::size_t>& path)
+    {
+        const MarkNode* node = MarkNodeAt(path);
+        if (!node || node->kind != MarkNode::Kind::Folder) return false;
+
+        mark_path_ = path;
+        return true;
+    }
+    //!
+
+    /*!m
+        Delete Mark Path
+
+        Deletes the node at an absolute mark path, including folder children.
+        Also keeps the active folder path valid after sibling index shifts.
+    */
+    bool ClipStore::DeleteMarkPath(const std::vector<std::size_t>& path,
+                                   std::string& error)
+    {
+        if (path.empty()) return true;
+
+        MarkNode* parent = &mark_root_;
+        for (std::size_t depth = 0; depth + 1 < path.size(); ++depth)
+        {
+            const std::size_t index = path[depth];
+            if (parent->kind != MarkNode::Kind::Folder
+                || index >= parent->children.size())
+            {
+                return true;
+            }
+
+            parent = &parent->children[index];
+        }
+
+        if (parent->kind != MarkNode::Kind::Folder) return true;
+
+        const std::size_t childIndex = path.back();
+        if (childIndex >= parent->children.size()) return true;
+
+        MarkNode removed = std::move(parent->children[childIndex]);
+        parent->children.erase(
+            parent->children.begin()
+            + static_cast<std::ptrdiff_t>(childIndex));
+
+        if (!Save(error))
+        {
+            parent->children.insert(
+                parent->children.begin()
+                + static_cast<std::ptrdiff_t>(childIndex),
+                std::move(removed));
+            return false;
+        }
+
+        if (mark_path_.size() >= path.size()
+            && std::equal(path.begin(), path.end(), mark_path_.begin()))
+        {
+            mark_path_.resize(path.size() - 1);
+        }
+        else if (mark_path_.size() >= path.size())
+        {
+            const std::size_t parentDepth = path.size() - 1;
+            if (std::equal(path.begin(), path.begin() + parentDepth,
+                           mark_path_.begin())
+                && mark_path_[parentDepth] > childIndex)
+            {
+                --mark_path_[parentDepth];
+            }
+        }
+
+        return true;
+    }
+    //!
+
+    /*!m
         Mark Path
 
         Returns a slash-delimited path to the active mark folder.

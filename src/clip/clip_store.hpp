@@ -77,9 +77,18 @@ namespace mnemosyth::clips
             bool AddMarkClip(std::size_t clipIndex, std::string& error);
             bool AddMarkFolder(const std::string& name, std::string& error);
             bool EnterMarkFolder(std::size_t childIndex, std::string& error);
+            bool EnterMarkPath(const std::vector<std::size_t>& path);
             void ParentMarkFolder();
             bool DeleteMarkAt(std::size_t childIndex, std::string& error);
+            bool DeleteMarkPath(const std::vector<std::size_t>& path,
+                                std::string& error);
             const std::vector<MarkNode>& MarkChildren() const;
+            const MarkNode* MarkNodeAt(const std::vector<std::size_t>& path) const;
+            const MarkNode& MarkRoot() const { return mark_root_; }
+            const std::vector<std::size_t>& MarkCurrentPath() const
+            {
+                return mark_path_;
+            }
             std::string MarkPath() const;
 
             const std::vector<Clip>& Items() const { return clips_; }
