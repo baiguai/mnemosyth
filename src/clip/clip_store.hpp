@@ -59,7 +59,8 @@ namespace mnemosyth::clips
     {
         public:
             //>>
-            explicit ClipStore(std::filesystem::path clips_dir);
+            explicit ClipStore(std::filesystem::path clips_dir,
+                               std::size_t max_clips = 500);
             ~ClipStore();
 
             ClipStore(const ClipStore&) = delete;
@@ -110,6 +111,7 @@ namespace mnemosyth::clips
         private:
             //>>
             bool LoadVault(std::string& error);
+            void TrimToMaxClips();
             std::vector<std::string> BuildDisplayRows(bool pinnedOnly) const;
             MarkNode* CurrentMarkFolder();
             const MarkNode* CurrentMarkFolder() const;
@@ -123,6 +125,7 @@ namespace mnemosyth::clips
 
             std::vector<Clip> clips_;
             std::size_t selected_ { 0 };
+            std::size_t max_clips_ { 500 };
 
             MarkNode mark_root_ { MarkNode::Kind::Folder, "", "", { } };
             std::vector<std::size_t> mark_path_;

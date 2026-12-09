@@ -1,7 +1,6 @@
 #include <algorithm>
 #include <iostream>
 #include <filesystem>
-#include <fstream>
 #include <functional>
 #include <map>
 #include <set>
@@ -229,71 +228,12 @@ namespace
     //!
 
     /*!m
-        Window State Path
+        Application Config Path
     */
-    std::filesystem::path WindowStatePath(
-        const std::filesystem::path& data_path)
+    std::filesystem::path AppConfigPath(
+        const std::filesystem::path& config_path)
     {
-        return data_path / "window.conf";
-    }
-    //!
-
-    /*!m
-        Load Window Geometry
-    */
-    bool LoadWindowGeometry(const std::filesystem::path& path,
-                            WindowManager::Geometry& geometry)
-    {
-        std::ifstream input(path);
-        if (!input) return false;
-
-        int x = 0;
-        int y = 0;
-        int width = 0;
-        int height = 0;
-        if (!(input >> x >> y >> width >> height)) return false;
-        if (width <= 0 || height <= 0) return false;
-
-        geometry.x = x;
-        geometry.y = y;
-        geometry.width = width;
-        geometry.height = height;
-        return true;
-    }
-    //!
-
-    /*!m
-        Save Window Geometry
-    */
-    bool SaveWindowGeometry(const std::filesystem::path& path,
-                            const WindowManager::Geometry& geometry)
-    {
-        namespace fs = std::filesystem;
-
-        std::error_code error;
-        const auto parent = path.parent_path();
-        if (!parent.empty()) fs::create_directories(parent, error);
-        if (error) return false;
-
-        fs::path temporary = path;
-        temporary += ".tmp";
-
-        {
-            std::ofstream output(temporary, std::ios::trunc);
-            if (!output) return false;
-            output << geometry.x << ' ' << geometry.y << ' '
-                   << geometry.width << ' ' << geometry.height << '\n';
-            if (!output) return false;
-        }
-
-        fs::rename(temporary, path, error);
-        if (error)
-        {
-            fs::remove(temporary, error);
-            return false;
-        }
-
-        return true;
+        return config_path.parent_path() / "app.conf";
     }
     //!
 }
@@ -310,7 +250,16 @@ int main(int argc, char* argv[])
     mnemosyth::app::AppState state;
 
     const auto data_path = DataPath(argc, argv);
-    mnemosyth::clips::ClipStore clips(data_path);
+    const auto config_path = ConfigPath(argc, argv);
+    const auto app_config_path = AppConfigPath(config_path);
+
+    mnemosyth::config::AppConfig app_config;
+    if (!mnemosyth::config::LoadAppConfig(app_config_path.string(), app_config))
+    {
+        mnemosyth::config::SaveAppConfig(app_config_path.string(), app_config);
+    }
+
+    mnemosyth::clips::ClipStore clips(data_path, app_config.max_clips);
     std::string clip_error;
     if (!clips.Open(clip_error))
     {
@@ -328,7 +277,6 @@ int main(int argc, char* argv[])
     }
 
     std::vector<mnemosyth::config::Keybinding> bindings;
-    const auto config_path = ConfigPath(argc, argv);
     const bool config_ok = mnemosyth::config::LoadKeybindings(
         config_path.string(), operation_names, bindings);
 
@@ -360,7 +308,8 @@ int main(int argc, char* argv[])
 
     auto refresh_view = [&]()
     {
-        mnemosyth::app::RefreshView(state, window, clips, bindings);
+        mnemosyth::app::RefreshView(
+            state, window, clips, bindings, app_config);
     };
 
     window.setKeyHandler([&window, config_ok, &mode_bindings, &global_bindings,
@@ -527,16 +476,32 @@ int main(int argc, char* argv[])
     });
 
 
+    window.setClipboardMonitor(app_config.clipboard_monitor);
+
     if (!window.create(800, 600, "Mnemosyth"))
     {
         std::cerr << "Cannot open display\n";
         return 1;
     }
 
-    const auto window_state_path = WindowStatePath(data_path);
     WindowManager::Geometry window_geometry;
-    if (LoadWindowGeometry(window_state_path, window_geometry))
+    const bool geometry_configured =
+        app_config.window_x != -1 || app_config.window_y != -1
+        || app_config.window_width != -1 || app_config.window_height != -1;
+
+    if (geometry_configured && window.getGeometry(window_geometry))
     {
+        if (app_config.window_x != -1) window_geometry.x = app_config.window_x;
+        if (app_config.window_y != -1) window_geometry.y = app_config.window_y;
+        if (app_config.window_width > 0)
+        {
+            window_geometry.width = app_config.window_width;
+        }
+        if (app_config.window_height > 0)
+        {
+            window_geometry.height = app_config.window_height;
+        }
+
         window.setGeometry(window_geometry);
     }
 
@@ -555,8 +520,13 @@ int main(int argc, char* argv[])
 
     if (window.getGeometry(window_geometry))
     {
-        SaveWindowGeometry(window_state_path, window_geometry);
+        app_config.window_x = window_geometry.x;
+        app_config.window_y = window_geometry.y;
+        app_config.window_width = window_geometry.width;
+        app_config.window_height = window_geometry.height;
     }
+
+    mnemosyth::config::SaveAppConfig(app_config_path.string(), app_config);
 
     window.destroy();
 

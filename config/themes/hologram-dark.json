@@ -1,0 +1,11 @@
+{
+  "name": "Hologram Dark",
+  "description": "Hologram Dark theme with dark colors",
+  "colors": {
+    "background": "#090913",
+    "text": "#ccf02d",
+    "selection": "#151520",
+    "selection_text": "#3bff1d",
+    "border": "#2ed610"
+  }
+}

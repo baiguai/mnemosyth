@@ -1,0 +1,11 @@
+{
+  "name": "Outrun Sunset",
+  "description": "Outrun Sunset theme with dark colors",
+  "colors": {
+    "background": "#1a0f2e",
+    "text": "#f72585",
+    "selection": "#2d1b47",
+    "selection_text": "#ffffff",
+    "border": "#7209b7"
+  }
+}

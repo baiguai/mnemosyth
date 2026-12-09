@@ -1,0 +1,11 @@
+{
+  "name": "Retrowave",
+  "description": "Retrowave theme with dark colors",
+  "colors": {
+    "background": "#180a33",
+    "text": "#ff0080",
+    "selection": "#2b1452",
+    "selection_text": "#ffffff",
+    "border": "#00ffff"
+  }
+}

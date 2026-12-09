@@ -680,14 +680,19 @@ namespace
             impl_->display, "MNEMOSYTH_CLIPBOARD", False);
         
         int xfixesErrorBase = 0;
-        
-        if (XFixesQueryExtension(
+
+        if (!clipboard_monitor_)
+        {
+            impl_->xfixesEventBase = -1;
+            impl_->clipboardMonitoring = false;
+        }
+        else if (XFixesQueryExtension(
                 impl_->display,
                 &impl_->xfixesEventBase,
                 &xfixesErrorBase))
         {
             impl_->clipboardMonitoring = true;
-        
+
             XFixesSelectSelectionInput(
                 impl_->display,
                 impl_->window,
@@ -699,7 +704,7 @@ namespace
         {
             impl_->xfixesEventBase = -1;
             impl_->clipboardMonitoring = false;
-        
+
             std::fprintf(stderr,
                 "Warning: XFixes extension unavailable; clipboard monitoring disabled\n");
         }

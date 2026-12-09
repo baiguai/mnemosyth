@@ -51,6 +51,11 @@ class WindowManager
 
         void stop() { running_ = false; }
 
+        void setClipboardMonitor(bool enabled)
+        {
+            clipboard_monitor_ = enabled;
+        }
+
         void setMode(const std::string& mode);
         void setSearch(const std::string& search);
         void setClipboardText(const std::string& text);
@@ -80,6 +85,7 @@ class WindowManager
         std::unique_ptr<Impl> impl_;
         bool visible_ { false };
         bool running_ { false };
+        bool clipboard_monitor_ { true };
 
         KeyHandler key_handler_;
         ClipboardHandler clipboard_handler_;

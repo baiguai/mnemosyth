@@ -1,0 +1,11 @@
+{
+  "name": "Hacker",
+  "description": "Hacker theme with dark colors",
+  "colors": {
+    "background": "#000000",
+    "text": "#00ff00",
+    "selection": "#333333",
+    "selection_text": "#ffff00",
+    "border": "#555555"
+  }
+}

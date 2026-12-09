@@ -1,0 +1,11 @@
+{
+  "name": "Mint Fresh",
+  "description": "Fresh mint green theme",
+  "colors": {
+    "background": "#f0fff0",
+    "text": "#4b7d4b",
+    "selection": "#e0ffe0",
+    "selection_text": "#000000",
+    "border": "#90ee90"
+  }
+}

@@ -22,7 +22,8 @@ namespace mnemosyth::app
     //>>
     void RefreshView(AppState& state, WindowManager& window,
                      clips::ClipStore& clips,
-                     const std::vector<config::Keybinding>& bindings);
+                     const std::vector<config::Keybinding>& bindings,
+                     const config::AppConfig& app_config);
     //<<
     //!
 }

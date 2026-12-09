@@ -193,14 +193,25 @@ namespace mnemosyth::app
         /*!m
             Config Rows
         */
-        std::vector<ViewRow> ConfigRows()
+        std::vector<ViewRow> ConfigRows(const config::AppConfig& config)
         {
+            const auto window_value = [](int value)
+            {
+                return value == -1 ? std::string("default")
+                                   : std::to_string(value);
+            };
+
             const std::vector<std::string> values =
             {
                 "Config editing is not implemented yet.",
-                "max_clips          (planned)",
-                "theme              (planned)",
-                "clipboard_monitor  enabled"
+                "window_x           " + window_value(config.window_x),
+                "window_y           " + window_value(config.window_y),
+                "window_width       " + window_value(config.window_width),
+                "window_height      " + window_value(config.window_height),
+                "max_clips          " + std::to_string(config.max_clips),
+                "theme              " + config.theme,
+                std::string("clipboard_monitor  ")
+                    + (config.clipboard_monitor ? "enabled" : "disabled")
             };
 
             std::vector<ViewRow> rows;
@@ -265,7 +276,8 @@ namespace mnemosyth::app
     */
     void RefreshView(AppState& state, WindowManager& window,
                      clips::ClipStore& clips,
-                     const std::vector<config::Keybinding>& bindings)
+                     const std::vector<config::Keybinding>& bindings,
+                     const config::AppConfig& app_config)
     {
         std::vector<ViewRow> allRows;
         std::vector<std::size_t> sources;
@@ -381,7 +393,7 @@ namespace mnemosyth::app
             }
 
             case mode::Mode::Config:
-                allRows = ConfigRows();
+                allRows = ConfigRows(app_config);
                 break;
 
             case mode::Mode::Help:

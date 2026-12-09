@@ -1,0 +1,11 @@
+{
+  "name": "Frost Blue",
+  "description": "Cool frost blue theme",
+  "colors": {
+    "background": "#e6f3ff",
+    "text": "#4682b4",
+    "selection": "#cce7ff",
+    "selection_text": "#000000",
+    "border": "#87ceeb"
+  }
+}

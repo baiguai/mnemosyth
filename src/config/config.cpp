@@ -1,8 +1,12 @@
 #include "config.hpp"
 
+#include <algorithm>
+#include <cctype>
+#include <filesystem>
 #include <fstream>
 #include <set>
 #include <string>
+#include <system_error>
 #include <vector>
 
 #include <ftxui/component/event.hpp>
@@ -57,6 +61,91 @@ namespace mnemosyth::config
             return fields;
         }
         //!
+
+        /*!m
+            Trim Config Text
+        */
+        std::string Trim(const std::string& text)
+        {
+            const auto first = text.find_first_not_of(" \t");
+            if (first == std::string::npos) return {};
+
+            const auto last = text.find_last_not_of(" \t");
+            return text.substr(first, last - first + 1);
+        }
+        //!
+
+        /*!m
+            Parse Config Integer
+        */
+        bool ParseInt(const std::string& text, int& value)
+        {
+            try
+            {
+                std::size_t used = 0;
+                const long parsed = std::stol(text, &used);
+                if (used != text.size()) return false;
+
+                value = static_cast<int>(parsed);
+                return true;
+            }
+            catch (...)
+            {
+                return false;
+            }
+        }
+        //!
+
+        /*!m
+            Parse Config Size
+        */
+        bool ParseSize(const std::string& text, std::size_t& value)
+        {
+            try
+            {
+                std::size_t used = 0;
+                const unsigned long long parsed = std::stoull(text, &used);
+                if (used != text.size()) return false;
+
+                value = static_cast<std::size_t>(parsed);
+                return true;
+            }
+            catch (...)
+            {
+                return false;
+            }
+        }
+        //!
+
+        /*!m
+            Parse Config Boolean
+        */
+        bool ParseBool(const std::string& text, bool& value)
+        {
+            std::string lowered = text;
+            std::transform(lowered.begin(), lowered.end(), lowered.begin(),
+                           [](unsigned char ch)
+                           {
+                               return static_cast<char>(std::tolower(ch));
+                           });
+
+            if (lowered == "true" || lowered == "yes" || lowered == "on"
+                || lowered == "1")
+            {
+                value = true;
+                return true;
+            }
+
+            if (lowered == "false" || lowered == "no" || lowered == "off"
+                || lowered == "0")
+            {
+                value = false;
+                return true;
+            }
+
+            return false;
+        }
+        //!
     }
     //!
 
@@ -104,6 +193,112 @@ namespace mnemosyth::config
                     description
                 }
             );
+        }
+
+        return true;
+    }
+    //!
+
+    /*!m
+        Load Application Config Method
+    */
+    bool LoadAppConfig(const std::string& path, AppConfig& config)
+    {
+        config = AppConfig { };
+
+        std::ifstream file(path);
+        if (!file.is_open()) return false;
+
+        std::string line;
+        while (std::getline(file, line))
+        {
+            if (!line.empty() && line.back() == '\r') line.pop_back();
+
+            const auto first = line.find_first_not_of(" \t");
+            if (first == std::string::npos || line[first] == '#') continue;
+
+            const auto separator = line.find_first_of(" \t", first);
+            if (separator == std::string::npos) continue;
+
+            const std::string key = line.substr(first, separator - first);
+            const std::string value = Trim(line.substr(separator + 1));
+            if (value.empty()) continue;
+
+            if (key == "window_x")
+            {
+                ParseInt(value, config.window_x);
+            }
+            else if (key == "window_y")
+            {
+                ParseInt(value, config.window_y);
+            }
+            else if (key == "window_width")
+            {
+                ParseInt(value, config.window_width);
+            }
+            else if (key == "window_height")
+            {
+                ParseInt(value, config.window_height);
+            }
+            else if (key == "max_clips")
+            {
+                std::size_t parsed = 0;
+                if (ParseSize(value, parsed)) config.max_clips = parsed;
+            }
+            else if (key == "theme")
+            {
+                config.theme = value;
+            }
+            else if (key == "clipboard_monitor")
+            {
+                bool parsed = false;
+                if (ParseBool(value, parsed)) config.clipboard_monitor = parsed;
+            }
+        }
+
+        return true;
+    }
+    //!
+
+    /*!m
+        Save Application Config Method
+    */
+    bool SaveAppConfig(const std::string& path, const AppConfig& config)
+    {
+        namespace fs = std::filesystem;
+
+        fs::path target(path);
+        std::error_code error;
+        const auto parent = target.parent_path();
+        if (!parent.empty()) fs::create_directories(parent, error);
+        if (error) return false;
+
+        fs::path temporary = target;
+        temporary += ".tmp";
+
+        {
+            std::ofstream output(temporary, std::ios::trunc);
+            if (!output) return false;
+
+            output << "# Mnemosyth application configuration.\n";
+            output << "# A window position or size of -1 uses the default.\n\n";
+            output << "window_x          " << config.window_x << '\n';
+            output << "window_y          " << config.window_y << '\n';
+            output << "window_width      " << config.window_width << '\n';
+            output << "window_height     " << config.window_height << '\n';
+            output << "max_clips         " << config.max_clips << '\n';
+            output << "theme             " << config.theme << '\n';
+            output << "clipboard_monitor "
+                   << (config.clipboard_monitor ? "true" : "false") << '\n';
+
+            if (!output) return false;
+        }
+
+        fs::rename(temporary, target, error);
+        if (error)
+        {
+            fs::remove(temporary, error);
+            return false;
         }
 
         return true;
