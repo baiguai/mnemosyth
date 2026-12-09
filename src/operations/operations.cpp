@@ -203,9 +203,9 @@ namespace mnemosyth::operations
             if (state.viewSelected >= state.pinnedIndices.size()) return;
 
             std::string error;
-            if (!clips.DeleteAt(state.pinnedIndices[state.viewSelected], error))
+            if (!clips.UnpinPinnedAtDisplayIndex(state.viewSelected, error))
             {
-                std::cerr << "Cannot delete pinned clip: " << error << "\n";
+                std::cerr << "Cannot unpin clip: " << error << "\n";
             }
         };
 

@@ -774,14 +774,15 @@ namespace mnemosyth::clips
         return DeleteAt(selected_, error);
     }
     //!
-
     /*!m
-        Delete Pinned Clip At Display Index
+        Unpin Clip At Display Index
 
-        Deletes the pinned clip at the given newest-first pinned display index.
+        Clears the pinned flag of the clip at the given newest-first pinned
+        display index, leaving the clip itself in the store, and persists the
+        change.
     */
-    bool ClipStore::DeletePinnedAtDisplayIndex(std::size_t displayIndex,
-                                               std::string& error)
+    bool ClipStore::UnpinPinnedAtDisplayIndex(std::size_t displayIndex,
+                                              std::string& error)
     {
         std::vector<std::size_t> pinnedIndices;
         pinnedIndices.reserve(clips_.size());
@@ -795,30 +796,11 @@ namespace mnemosyth::clips
         if (displayIndex >= pinnedIndices.size()) return true;
 
         const std::size_t clipIndex = pinnedIndices[displayIndex];
-        const std::size_t previousSelected = selected_;
-        Clip removed = clips_[clipIndex];
-
-        clips_.erase(clips_.begin() + static_cast<std::ptrdiff_t>(clipIndex));
-
-        if (clips_.empty())
-        {
-            selected_ = 0;
-        }
-        else if (selected_ == clipIndex)
-        {
-            selected_ = (clipIndex < clips_.size()) ? clipIndex : (clips_.size() - 1);
-        }
-        else if (selected_ > clipIndex)
-        {
-            --selected_;
-        }
+        clips_[clipIndex].pinned = false;
 
         if (!Save(error))
         {
-            clips_.insert(
-                clips_.begin() + static_cast<std::ptrdiff_t>(clipIndex),
-                std::move(removed));
-            selected_ = previousSelected;
+            clips_[clipIndex].pinned = true;
             return false;
         }
 
