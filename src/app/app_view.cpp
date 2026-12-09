@@ -389,6 +389,17 @@ namespace mnemosyth::app
                 break;
             }
 
+            case mode::Mode::Themes:
+            {
+                for (const auto& theme : state.themes)
+                {
+                    const std::string value = PadRight(theme.name, 22)
+                        + theme.description;
+                    allRows.push_back({ value, value, "" });
+                }
+                break;
+            }
+
             case mode::Mode::Help:
                 allRows = HelpRows(bindings);
                 break;
@@ -472,6 +483,10 @@ namespace mnemosyth::app
 
                     case mode::Mode::Config:
                         rows = EmptyRow("No settings.");
+                        break;
+
+                    case mode::Mode::Themes:
+                        rows = EmptyRow("No themes found.");
                         break;
 
                     case mode::Mode::Help:

@@ -4,6 +4,7 @@
 #include <cctype>
 #include <filesystem>
 #include <fstream>
+#include <iterator>
 #include <set>
 #include <string>
 #include <system_error>
@@ -141,6 +142,68 @@ namespace mnemosyth::config
             {
                 value = false;
                 return true;
+            }
+
+            return false;
+        }
+        //!
+
+        /*!m
+            Extract JSON String
+
+            Reads the first quoted value for a key from a theme file. This is
+            intentionally small; theme files use a fixed, simple shape.
+        */
+        bool ExtractJsonString(const std::string& content,
+                               const std::string& key, std::string& value)
+        {
+            const std::string token = "\"" + key + "\"";
+            std::size_t position = content.find(token);
+            if (position == std::string::npos) return false;
+
+            position = content.find(':', position + token.size());
+            if (position == std::string::npos) return false;
+
+            ++position;
+            while (position < content.size()
+                   && std::isspace(static_cast<unsigned char>(
+                          content[position])))
+            {
+                ++position;
+            }
+
+            if (position >= content.size() || content[position] != '"')
+            {
+                return false;
+            }
+
+            ++position;
+            std::string result;
+
+            while (position < content.size())
+            {
+                const char ch = content[position++];
+
+                if (ch == '\\' && position < content.size())
+                {
+                    const char escaped = content[position++];
+                    switch (escaped)
+                    {
+                        case 'n': result += '\n'; break;
+                        case 't': result += '\t'; break;
+                        case 'r': result += '\r'; break;
+                        default: result += escaped; break;
+                    }
+                }
+                else if (ch == '"')
+                {
+                    value = result;
+                    return true;
+                }
+                else
+                {
+                    result += ch;
+                }
             }
 
             return false;
@@ -359,6 +422,85 @@ namespace mnemosyth::config
 
         error = "unknown setting";
         return false;
+    }
+    //!
+
+    /*!m
+        Load Theme
+
+        Reads a single theme file named after its identifier.
+    */
+    bool LoadTheme(const std::string& directory, const std::string& id,
+                   ThemeInfo& theme)
+    {
+        if (id.empty()) return false;
+
+        namespace fs = std::filesystem;
+        const fs::path path = fs::path(directory) / (id + ".json");
+
+        std::ifstream file(path);
+        if (!file.is_open()) return false;
+
+        const std::string content(
+            (std::istreambuf_iterator<char>(file)),
+            std::istreambuf_iterator<char>());
+
+        ThemeInfo parsed;
+        parsed.id = id;
+
+        if (!ExtractJsonString(content, "name", parsed.name)
+            || parsed.name.empty())
+        {
+            parsed.name = id;
+        }
+
+        ExtractJsonString(content, "description", parsed.description);
+        ExtractJsonString(content, "background", parsed.colors.background);
+        ExtractJsonString(content, "text", parsed.colors.text);
+        ExtractJsonString(content, "selection", parsed.colors.selection);
+        ExtractJsonString(content, "selection_text",
+                          parsed.colors.selection_text);
+        ExtractJsonString(content, "border", parsed.colors.border);
+
+        theme = std::move(parsed);
+        return true;
+    }
+    //!
+
+    /*!m
+        Load Themes
+
+        Reads every theme file in the directory, sorted by display name.
+    */
+    std::vector<ThemeInfo> LoadThemes(const std::string& directory)
+    {
+        namespace fs = std::filesystem;
+
+        std::vector<ThemeInfo> themes;
+        std::error_code error;
+
+        if (!fs::exists(directory, error)) return themes;
+
+        for (const auto& entry : fs::directory_iterator(directory, error))
+        {
+            if (error) break;
+            if (!entry.is_regular_file()) continue;
+            if (entry.path().extension() != ".json") continue;
+
+            ThemeInfo theme;
+            if (LoadTheme(directory, entry.path().stem().string(), theme))
+            {
+                themes.push_back(std::move(theme));
+            }
+        }
+
+        std::sort(themes.begin(), themes.end(),
+                  [](const ThemeInfo& left, const ThemeInfo& right)
+                  {
+                      return left.name < right.name;
+                  });
+
+        return themes;
     }
     //!
 

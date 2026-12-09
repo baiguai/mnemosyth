@@ -8,6 +8,8 @@
 #include <utility>
 #include <vector>
 
+#include "../config/config.hpp"
+
 /*!
     Window Manager Class
 */
@@ -56,6 +58,12 @@ class WindowManager
             clipboard_monitor_ = enabled;
         }
 
+        void setTheme(const mnemosyth::config::ThemeColors& colors)
+        {
+            theme_ = colors;
+            refresh();
+        }
+
         void setMode(const std::string& mode);
         void setSearch(const std::string& search);
         void setClipboardText(const std::string& text);
@@ -86,6 +94,7 @@ class WindowManager
         bool visible_ { false };
         bool running_ { false };
         bool clipboard_monitor_ { true };
+        mnemosyth::config::ThemeColors theme_ { };
 
         KeyHandler key_handler_;
         ClipboardHandler clipboard_handler_;

@@ -5,6 +5,7 @@
 #include <string>
 #include <vector>
 
+#include "../config/config.hpp"
 #include "../mode/mode.hpp"
 
 namespace mnemosyth::app
@@ -45,6 +46,9 @@ namespace mnemosyth::app
         std::string promptText;
         std::string promptError;
         std::string configKey;
+        std::vector<config::ThemeInfo> themes;
+        config::ThemeInfo originalTheme;
+        std::size_t configReturnIndex { 0 };
         std::array<unsigned char, 16> editorClipId { };
         std::string editorText;
         std::size_t editorCursor { 0 };

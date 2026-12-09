@@ -60,6 +60,39 @@ namespace mnemosyth::config
     //!
 
     /*!
+        Theme Colors Struct
+
+        Holds the colour values loaded from a theme file.
+    */
+    //>>
+        struct ThemeColors
+        {
+            std::string background { "#000000" };
+            std::string text { "#ffffff" };
+            std::string selection { "#ffffff" };
+            std::string selection_text { "#000000" };
+            std::string border { "#ffffff" };
+        };
+    //<<
+    //!
+
+    /*!
+        Theme Info Struct
+
+        A theme file's identity, display text, and colours.
+    */
+    //>>
+        struct ThemeInfo
+        {
+            std::string id;
+            std::string name;
+            std::string description;
+            ThemeColors colors;
+        };
+    //<<
+    //!
+
+    /*!
         LoadKeyBindings Forward Declaration
 
         ----
@@ -107,6 +140,27 @@ namespace mnemosyth::config
     */
     //>>
         bool SaveAppConfig(const std::string& path, const AppConfig& config);
+    //<<
+    //!
+
+    /*!
+        LoadThemes Forward Declaration
+
+        ----
+    */
+    //>>
+        std::vector<ThemeInfo> LoadThemes(const std::string& directory);
+    //<<
+    //!
+
+    /*!
+        LoadTheme Forward Declaration
+
+        ----
+    */
+    //>>
+        bool LoadTheme(const std::string& directory, const std::string& id,
+                       ThemeInfo& theme);
     //<<
     //!
 }

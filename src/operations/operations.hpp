@@ -43,7 +43,8 @@ namespace mnemosyth::operations
     void RegisterOperations(OperationMap& operations, WindowManager& window,
                             clips::ClipStore& clips, app::AppState& state,
                             config::AppConfig& app_config,
-                            const std::string& app_config_path);
+                            const std::string& app_config_path,
+                            const std::string& themes_dir);
     //<<
     //!
 }

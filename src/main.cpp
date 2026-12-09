@@ -26,6 +26,7 @@ INSERT - edit the currently selected clip.
 MARKS - navigate and manage / use bookmarked clips and groups.
 PINNED - navigate and manage / use pinned clips.
 CONFIG - manage application settings.
+THEMES - preview and choose a colour theme.
 HELP - navigate key bindings reference, view binding full documentation.
 */
 
@@ -236,6 +237,15 @@ namespace
         return config_path.parent_path() / "app.conf";
     }
     //!
+
+    /*!m
+        Themes Path
+    */
+    std::filesystem::path ThemesPath(const std::filesystem::path& config_path)
+    {
+        return config_path.parent_path() / "themes";
+    }
+    //!
 }
 //!
 
@@ -252,12 +262,18 @@ int main(int argc, char* argv[])
     const auto data_path = DataPath(argc, argv);
     const auto config_path = ConfigPath(argc, argv);
     const auto app_config_path = AppConfigPath(config_path);
+    const auto themes_path = ThemesPath(config_path);
 
     mnemosyth::config::AppConfig app_config;
     if (!mnemosyth::config::LoadAppConfig(app_config_path.string(), app_config))
     {
         mnemosyth::config::SaveAppConfig(app_config_path.string(), app_config);
     }
+
+    mnemosyth::config::ThemeInfo startup_theme;
+    mnemosyth::config::LoadTheme(
+        themes_path.string(), app_config.theme, startup_theme);
+    window.setTheme(startup_theme.colors);
 
     mnemosyth::clips::ClipStore clips(data_path, app_config.max_clips);
     std::string clip_error;
@@ -270,7 +286,7 @@ int main(int argc, char* argv[])
     mnemosyth::operations::OperationMap operations;
     mnemosyth::operations::RegisterOperations(
         operations, window, clips, state, app_config,
-        app_config_path.string());
+        app_config_path.string(), themes_path.string());
 
     std::set<std::string> operation_names;
     for (const auto& entry : operations)

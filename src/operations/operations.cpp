@@ -1,5 +1,6 @@
 #include "operations.hpp"
 
+#include <algorithm>
 #include <iostream>
 #include "../app/app_state.hpp"
 #include "../app/editor.hpp"
@@ -16,7 +17,8 @@ namespace mnemosyth::operations
     void RegisterOperations(OperationMap& operations, WindowManager& window,
                             clips::ClipStore& clips, app::AppState& state,
                             config::AppConfig& app_config,
-                            const std::string& app_config_path)
+                            const std::string& app_config_path,
+                            const std::string& themes_dir)
     {
         /*|
             ----
@@ -46,6 +48,9 @@ namespace mnemosyth::operations
             state.promptText.clear();
             state.promptError.clear();
             state.configKey.clear();
+            state.themes.clear();
+            state.originalTheme = config::ThemeInfo { };
+            state.configReturnIndex = 0;
             state.editorClipId = { };
             state.editorText.clear();
             state.editorCursor = 0;
@@ -79,7 +84,17 @@ namespace mnemosyth::operations
         operations["mode_config"] = [setMode] { setMode(mode::Mode::Config); };
         operations["mode_help"] = [setMode] { setMode(mode::Mode::Help); };
 
-        operations["config_edit"] = [&state, &app_config]
+        auto previewTheme = [&state, &window]
+        {
+            if (state.themes.empty()) return;
+
+            const std::size_t index = std::min(
+                state.viewSelected, state.themes.size() - 1);
+            window.setTheme(state.themes[index].colors);
+        };
+
+        operations["config_edit"] = [&state, &app_config, setMode,
+                                     previewTheme, themes_dir]
         {
             if (state.mode != mode::Mode::Config) return;
             if (state.viewSelected >= state.configIndices.size()) return;
@@ -88,6 +103,30 @@ namespace mnemosyth::operations
             const std::size_t index = state.configIndices[state.viewSelected];
             if (index >= entries.size()) return;
             if (!entries[index].editable) return;
+
+            if (entries[index].key == "theme")
+            {
+                setMode(mode::Mode::Themes);
+
+                config::ThemeInfo original;
+                config::LoadTheme(themes_dir, app_config.theme, original);
+
+                state.originalTheme = original;
+                state.themes = config::LoadThemes(themes_dir);
+                state.configReturnIndex = index;
+
+                for (std::size_t i = 0; i < state.themes.size(); ++i)
+                {
+                    if (state.themes[i].id == app_config.theme)
+                    {
+                        state.viewSelected = i;
+                        break;
+                    }
+                }
+
+                previewTheme();
+                return;
+            }
 
             state.prompt = app::PromptKind::ConfigValue;
             state.promptText = entries[index].value;
@@ -131,6 +170,42 @@ namespace mnemosyth::operations
             state.promptText.clear();
             state.promptError.clear();
             state.configKey.clear();
+        };
+
+        operations["theme_apply"] = [&state, &app_config, app_config_path]
+        {
+            if (state.mode != mode::Mode::Themes) return;
+            if (state.viewSelected >= state.themes.size()) return;
+
+            config::AppConfig updated = app_config;
+            updated.theme = state.themes[state.viewSelected].id;
+
+            std::string error;
+            if (!config::SaveAppConfig(app_config_path, updated))
+            {
+                return;
+            }
+
+            app_config = updated;
+
+            state.mode = mode::Mode::Config;
+            state.viewSelected = state.configReturnIndex;
+            state.viewCount = 0;
+            state.themes.clear();
+            state.originalTheme = config::ThemeInfo { };
+        };
+
+        operations["theme_cancel"] = [&state, &window]
+        {
+            if (state.mode != mode::Mode::Themes) return;
+
+            window.setTheme(state.originalTheme.colors);
+
+            state.mode = mode::Mode::Config;
+            state.viewSelected = state.configReturnIndex;
+            state.viewCount = 0;
+            state.themes.clear();
+            state.originalTheme = config::ThemeInfo { };
         };
 
         operations["editor_cancel"] = [&state, &clips, setMode,
@@ -353,7 +428,7 @@ namespace mnemosyth::operations
             state.searchQuery.clear();
         };
 
-        operations["select_next"] = [&state, &clips]
+        operations["select_next"] = [&state, &clips, previewTheme]
         {
             switch (state.mode)
             {
@@ -375,12 +450,20 @@ namespace mnemosyth::operations
                     }
                     break;
 
+                case mode::Mode::Themes:
+                    if (state.viewSelected + 1 < state.themes.size())
+                    {
+                        ++state.viewSelected;
+                        previewTheme();
+                    }
+                    break;
+
                 case mode::Mode::Insert:
                     break;
             }
         };
 
-        operations["select_prev"] = [&state, &clips]
+        operations["select_prev"] = [&state, &clips, previewTheme]
         {
             switch (state.mode)
             {
@@ -399,12 +482,20 @@ namespace mnemosyth::operations
                     if (state.viewSelected > 0) --state.viewSelected;
                     break;
 
+                case mode::Mode::Themes:
+                    if (state.viewSelected > 0)
+                    {
+                        --state.viewSelected;
+                        previewTheme();
+                    }
+                    break;
+
                 case mode::Mode::Insert:
                     break;
             }
         };
 
-        operations["select_first"] = [&state, &clips]
+        operations["select_first"] = [&state, &clips, previewTheme]
         {
             switch (state.mode)
             {
@@ -420,12 +511,17 @@ namespace mnemosyth::operations
                     state.viewSelected = 0;
                     break;
 
+                case mode::Mode::Themes:
+                    state.viewSelected = 0;
+                    previewTheme();
+                    break;
+
                 case mode::Mode::Insert:
                     break;
             }
         };
 
-        operations["select_last"] = [&state, &clips]
+        operations["select_last"] = [&state, &clips, previewTheme]
         {
             switch (state.mode)
             {
@@ -444,6 +540,14 @@ namespace mnemosyth::operations
                     if (state.viewCount > 0)
                     {
                         state.viewSelected = state.viewCount - 1;
+                    }
+                    break;
+
+                case mode::Mode::Themes:
+                    if (!state.themes.empty())
+                    {
+                        state.viewSelected = state.themes.size() - 1;
+                        previewTheme();
                     }
                     break;
 
