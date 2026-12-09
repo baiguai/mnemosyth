@@ -19,6 +19,16 @@ namespace mnemosyth::clips
     class ClipStore;
 }
 
+namespace mnemosyth::app
+{
+    struct AppState;
+}
+
+namespace mnemosyth::config
+{
+    struct AppConfig;
+}
+
 namespace mnemosyth::operations
 {
     /*!
@@ -31,7 +41,10 @@ namespace mnemosyth::operations
     using OperationMap = std::map<std::string, Operation>;
 
     void RegisterOperations(OperationMap& operations, WindowManager& window,
-                            clips::ClipStore& clips);
+                            clips::ClipStore& clips, app::AppState& state,
+                            config::AppConfig& app_config,
+                            const std::string& app_config_path,
+                            const std::string& themes_dir);
     //<<
     //!
 }

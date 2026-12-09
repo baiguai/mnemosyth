@@ -17,6 +17,7 @@ namespace mnemosyth::mode
         Marks,
         Pinned,
         Config,
+        Themes,
         Help
     };
     //<<
@@ -34,6 +35,7 @@ namespace mnemosyth::mode
             case Mode::Marks:  return "MARKS";
             case Mode::Pinned: return "PINNED";
             case Mode::Config: return "CONFIG";
+            case Mode::Themes: return "THEMES";
             case Mode::Help:   return "HELP";
         }
 

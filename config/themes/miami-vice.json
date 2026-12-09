@@ -1,0 +1,11 @@
+{
+  "name": "Miami Vice",
+  "description": "Miami Vice theme with dark colors",
+  "colors": {
+    "background": "#0a0a1f",
+    "text": "#ff2a6d",
+    "selection": "#1a1a3a",
+    "selection_text": "#55ffff",
+    "border": "#05d9e8"
+  }
+}

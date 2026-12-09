@@ -7,6 +7,9 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 # Create executable
 add_executable(mnemosyth
     src/main.cpp
+    src/app/app_view.cpp
+    src/app/editor.cpp
+    src/app/search.cpp
     src/config/config.cpp
     src/crypto/secret_box.cpp
     src/clip/clip_store.cpp

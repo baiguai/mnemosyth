@@ -1,0 +1,11 @@
+{
+  "name": "Tech Noir",
+  "description": "Tech Noir theme with dark colors",
+  "colors": {
+    "background": "#0b0b12",
+    "text": "#00f0ff",
+    "selection": "#161622",
+    "selection_text": "#ffffff",
+    "border": "#00b8d4"
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "name": "Fun Blue",
+  "description": "Fun Blue theme with dark colors",
+  "colors": {
+    "background": "#3498db",
+    "text": "#ffffff",
+    "selection": "#2980b9",
+    "selection_text": "#000000",
+    "border": "#2980b9"
+  }
+}
