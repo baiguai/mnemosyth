@@ -554,6 +554,35 @@ namespace mnemosyth::clips
     //!
 
     /*!m
+        Set Maximum Clips
+
+        Updates the clip limit, trims the store if needed, and persists the
+        result.
+    */
+    bool ClipStore::SetMaxClips(std::size_t max_clips, std::string& error)
+    {
+        const std::size_t previousMax = max_clips_;
+        const auto previousClips = clips_;
+        const std::size_t previousSelected = selected_;
+
+        max_clips_ = max_clips == 0 ? 500 : max_clips;
+        TrimToMaxClips();
+
+        if (clips_.size() == previousClips.size()) return true;
+
+        if (!Save(error))
+        {
+            clips_ = previousClips;
+            selected_ = previousSelected;
+            max_clips_ = previousMax;
+            return false;
+        }
+
+        return true;
+    }
+    //!
+
+    /*!m
         Update Clip At Index
 
         Replaces the text of a clip and persists the vault. The clip identity,

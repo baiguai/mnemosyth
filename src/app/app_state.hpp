@@ -18,7 +18,8 @@ namespace mnemosyth::app
     enum class PromptKind
     {
         None,
-        NewMarkFolder
+        NewMarkFolder,
+        ConfigValue
     };
     //<<
     //!
@@ -38,9 +39,12 @@ namespace mnemosyth::app
         std::string searchQuery;
         std::vector<std::size_t> clipIndices;
         std::vector<std::size_t> pinnedIndices;
+        std::vector<std::size_t> configIndices;
         std::vector<std::vector<std::size_t>> markPaths;
         PromptKind prompt { PromptKind::None };
         std::string promptText;
+        std::string promptError;
+        std::string configKey;
         std::array<unsigned char, 16> editorClipId { };
         std::string editorText;
         std::size_t editorCursor { 0 };

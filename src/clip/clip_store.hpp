@@ -76,6 +76,7 @@ namespace mnemosyth::clips
             bool DeleteAt(std::size_t clipIndex, std::string& error);
             bool DeleteSelected(std::string& error);
             bool UnpinPinnedAtDisplayIndex(std::size_t displayIndex, std::string& error);
+            bool SetMaxClips(std::size_t max_clips, std::string& error);
 
             bool AddMarkClip(std::size_t clipIndex, std::string& error);
             bool AddMarkFolder(const std::string& name, std::string& error);

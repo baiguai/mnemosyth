@@ -195,30 +195,15 @@ namespace mnemosyth::app
         */
         std::vector<ViewRow> ConfigRows(const config::AppConfig& config)
         {
-            const auto window_value = [](int value)
-            {
-                return value == -1 ? std::string("default")
-                                   : std::to_string(value);
-            };
-
-            const std::vector<std::string> values =
-            {
-                "Config editing is not implemented yet.",
-                "window_x           " + window_value(config.window_x),
-                "window_y           " + window_value(config.window_y),
-                "window_width       " + window_value(config.window_width),
-                "window_height      " + window_value(config.window_height),
-                "max_clips          " + std::to_string(config.max_clips),
-                "theme              " + config.theme,
-                std::string("clipboard_monitor  ")
-                    + (config.clipboard_monitor ? "enabled" : "disabled")
-            };
+            const auto entries = config::AppConfigEntries(config);
 
             std::vector<ViewRow> rows;
-            rows.reserve(values.size());
+            rows.reserve(entries.size());
 
-            for (const auto& value : values)
+            for (const auto& entry : entries)
             {
+                const std::string value =
+                    PadRight(entry.label, 18) + entry.value;
                 rows.push_back({ value, value, "" });
             }
 
@@ -393,8 +378,16 @@ namespace mnemosyth::app
             }
 
             case mode::Mode::Config:
+            {
                 allRows = ConfigRows(app_config);
+                sources.reserve(allRows.size());
+
+                for (std::size_t i = 0; i < allRows.size(); ++i)
+                {
+                    sources.push_back(i);
+                }
                 break;
+            }
 
             case mode::Mode::Help:
                 allRows = HelpRows(bindings);
@@ -424,6 +417,7 @@ namespace mnemosyth::app
 
         state.clipIndices.clear();
         state.pinnedIndices.clear();
+        state.configIndices.clear();
         state.markPaths.clear();
 
         if (state.mode == mode::Mode::Normal)
@@ -433,6 +427,10 @@ namespace mnemosyth::app
         else if (state.mode == mode::Mode::Pinned)
         {
             state.pinnedIndices = filteredSources;
+        }
+        else if (state.mode == mode::Mode::Config)
+        {
+            state.configIndices = filteredSources;
         }
         else if (state.mode == mode::Mode::Marks)
         {
@@ -523,6 +521,14 @@ namespace mnemosyth::app
         if (state.prompt == PromptKind::NewMarkFolder)
         {
             searchLabel = "New folder: " + state.promptText + "_";
+        }
+        else if (state.prompt == PromptKind::ConfigValue)
+        {
+            searchLabel = state.configKey + ": " + state.promptText + "_";
+            if (!state.promptError.empty())
+            {
+                searchLabel += "  " + state.promptError;
+            }
         }
         else if (state.searchActive || has_query)
         {

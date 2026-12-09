@@ -44,12 +44,49 @@ namespace mnemosyth::config
     //!
 
     /*!
+        Application Config Entry Struct
+
+        Describes one editable row shown in CONFIG mode.
+    */
+    //>>
+        struct AppConfigEntry
+        {
+            std::string key;
+            std::string label;
+            std::string value;
+            bool editable { true };
+        };
+    //<<
+    //!
+
+    /*!
         LoadKeyBindings Forward Declaration
 
         ----
     */
     //>>
         bool LoadKeybindings(const std::string& path, const std::set<std::string>& operations, std::vector<Keybinding>& bindings);
+    //<<
+    //!
+
+    /*!
+        AppConfigEntries Forward Declaration
+
+        ----
+    */
+    //>>
+        std::vector<AppConfigEntry> AppConfigEntries(const AppConfig& config);
+    //<<
+    //!
+
+    /*!
+        ApplyAppConfigValue Forward Declaration
+
+        ----
+    */
+    //>>
+        bool ApplyAppConfigValue(AppConfig& config, const std::string& key,
+                                 const std::string& value, std::string& error);
     //<<
     //!
 

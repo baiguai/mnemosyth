@@ -130,14 +130,14 @@ namespace mnemosyth::config
                            });
 
             if (lowered == "true" || lowered == "yes" || lowered == "on"
-                || lowered == "1")
+                || lowered == "enabled" || lowered == "1")
             {
                 value = true;
                 return true;
             }
 
             if (lowered == "false" || lowered == "no" || lowered == "off"
-                || lowered == "0")
+                || lowered == "disabled" || lowered == "0")
             {
                 value = false;
                 return true;
@@ -257,6 +257,108 @@ namespace mnemosyth::config
         }
 
         return true;
+    }
+    //!
+
+    /*!m
+        Application Config Entries
+
+        Returns the editable settings in display order with their current
+        values.
+    */
+    std::vector<AppConfigEntry> AppConfigEntries(const AppConfig& config)
+    {
+        const auto window_value = [](int value)
+        {
+            return value == -1 ? std::string("default")
+                               : std::to_string(value);
+        };
+
+        return
+        {
+            { "window_x", "window_x", window_value(config.window_x), true },
+            { "window_y", "window_y", window_value(config.window_y), true },
+            { "window_width", "window_width",
+              window_value(config.window_width), true },
+            { "window_height", "window_height",
+              window_value(config.window_height), true },
+            { "max_clips", "max_clips",
+              std::to_string(config.max_clips), true },
+            { "theme", "theme", config.theme, true },
+            { "clipboard_monitor", "clipboard_monitor",
+              config.clipboard_monitor ? "true" : "false", true }
+        };
+    }
+    //!
+
+    /*!m
+        Apply Application Config Value
+
+        Validates and stores a single edited setting.
+    */
+    bool ApplyAppConfigValue(AppConfig& config, const std::string& key,
+                             const std::string& value, std::string& error)
+    {
+        error.clear();
+
+        if (key == "window_x" || key == "window_y"
+            || key == "window_width" || key == "window_height")
+        {
+            int parsed = -1;
+            if (value != "default" && !ParseInt(value, parsed))
+            {
+                error = "expected an integer or 'default'";
+                return false;
+            }
+
+            if (key == "window_x") config.window_x = parsed;
+            else if (key == "window_y") config.window_y = parsed;
+            else if (key == "window_width") config.window_width = parsed;
+            else config.window_height = parsed;
+
+            return true;
+        }
+
+        if (key == "max_clips")
+        {
+            std::size_t parsed = 0;
+            if (!ParseSize(value, parsed) || parsed == 0)
+            {
+                error = "expected a positive integer";
+                return false;
+            }
+
+            config.max_clips = parsed;
+            return true;
+        }
+
+        if (key == "theme")
+        {
+            if (value.empty())
+            {
+                error = "theme name cannot be empty";
+                return false;
+            }
+
+            config.theme = value;
+            return true;
+        }
+
+        if (key == "clipboard_monitor")
+        {
+            bool parsed = false;
+            if (!ParseBool(value, parsed))
+            {
+                error = "expected true or false";
+                return false;
+            }
+
+            config.clipboard_monitor = parsed;
+            return true;
+        }
+
+        error = "unknown setting";
+        return false;
     }
     //!
 

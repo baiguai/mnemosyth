@@ -4,6 +4,7 @@
 #include "../app/app_state.hpp"
 #include "../app/editor.hpp"
 #include "../clip/clip_store.hpp"
+#include "../config/config.hpp"
 #include "../mode/mode.hpp"
 #include "../window/window_manager.hpp"
 
@@ -13,7 +14,9 @@ namespace mnemosyth::operations
         Register Operations
     */
     void RegisterOperations(OperationMap& operations, WindowManager& window,
-                            clips::ClipStore& clips, app::AppState& state)
+                            clips::ClipStore& clips, app::AppState& state,
+                            config::AppConfig& app_config,
+                            const std::string& app_config_path)
     {
         /*|
             ----
@@ -37,9 +40,12 @@ namespace mnemosyth::operations
             state.searchQuery.clear();
             state.clipIndices.clear();
             state.pinnedIndices.clear();
+            state.configIndices.clear();
             state.markPaths.clear();
             state.prompt = app::PromptKind::None;
             state.promptText.clear();
+            state.promptError.clear();
+            state.configKey.clear();
             state.editorClipId = { };
             state.editorText.clear();
             state.editorCursor = 0;
@@ -72,6 +78,60 @@ namespace mnemosyth::operations
         operations["mode_pinned"] = [setMode] { setMode(mode::Mode::Pinned); };
         operations["mode_config"] = [setMode] { setMode(mode::Mode::Config); };
         operations["mode_help"] = [setMode] { setMode(mode::Mode::Help); };
+
+        operations["config_edit"] = [&state, &app_config]
+        {
+            if (state.mode != mode::Mode::Config) return;
+            if (state.viewSelected >= state.configIndices.size()) return;
+
+            const auto entries = config::AppConfigEntries(app_config);
+            const std::size_t index = state.configIndices[state.viewSelected];
+            if (index >= entries.size()) return;
+            if (!entries[index].editable) return;
+
+            state.prompt = app::PromptKind::ConfigValue;
+            state.promptText = entries[index].value;
+            state.promptError.clear();
+            state.configKey = entries[index].key;
+            state.searchActive = false;
+        };
+
+        operations["config_commit"] = [&state, &clips, &app_config,
+                                       app_config_path]
+        {
+            if (state.prompt != app::PromptKind::ConfigValue) return;
+
+            config::AppConfig updated = app_config;
+            std::string error;
+            if (!config::ApplyAppConfigValue(
+                    updated, state.configKey, state.promptText, error))
+            {
+                state.promptError = error;
+                return;
+            }
+
+            if (state.configKey == "max_clips")
+            {
+                if (!clips.SetMaxClips(updated.max_clips, error))
+                {
+                    state.promptError = error;
+                    return;
+                }
+            }
+
+            if (!config::SaveAppConfig(app_config_path, updated))
+            {
+                state.promptError = "cannot save app.conf";
+                return;
+            }
+
+            app_config = updated;
+
+            state.prompt = app::PromptKind::None;
+            state.promptText.clear();
+            state.promptError.clear();
+            state.configKey.clear();
+        };
 
         operations["editor_cancel"] = [&state, &clips, setMode,
                                        editorTargetIndex]

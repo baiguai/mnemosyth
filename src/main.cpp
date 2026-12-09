@@ -268,7 +268,9 @@ int main(int argc, char* argv[])
     }
 
     mnemosyth::operations::OperationMap operations;
-    mnemosyth::operations::RegisterOperations(operations, window, clips, state);
+    mnemosyth::operations::RegisterOperations(
+        operations, window, clips, state, app_config,
+        app_config_path.string());
 
     std::set<std::string> operation_names;
     for (const auto& entry : operations)
@@ -340,13 +342,19 @@ int main(int argc, char* argv[])
             {
                 state.prompt = mnemosyth::app::PromptKind::None;
                 state.promptText.clear();
+                state.promptError.clear();
+                state.configKey.clear();
                 refresh_view();
                 return;
             }
 
             if (key == "Return" || key == "KP_Enter")
             {
-                const auto accept = operations.find("mark_prompt_accept");
+                const char* name =
+                    state.prompt == mnemosyth::app::PromptKind::ConfigValue
+                        ? "config_commit"
+                        : "mark_prompt_accept";
+                const auto accept = operations.find(name);
                 if (accept != operations.end()) accept->second();
                 refresh_view();
                 return;
@@ -355,6 +363,7 @@ int main(int argc, char* argv[])
             if (key == "BackSpace")
             {
                 if (!state.promptText.empty()) state.promptText.pop_back();
+                state.promptError.clear();
                 refresh_view();
                 return;
             }
@@ -363,6 +372,7 @@ int main(int argc, char* argv[])
             if (!character.empty())
             {
                 state.promptText += character;
+                state.promptError.clear();
                 refresh_view();
             }
 
@@ -406,6 +416,14 @@ int main(int argc, char* argv[])
                 if (state.mode == mnemosyth::mode::Mode::Help)
                 {
                     state.searchActive = false;
+                    refresh_view();
+                    return;
+                }
+
+                if (state.mode == mnemosyth::mode::Mode::Config)
+                {
+                    const auto edit = operations.find("config_edit");
+                    if (edit != operations.end()) edit->second();
                     refresh_view();
                     return;
                 }
