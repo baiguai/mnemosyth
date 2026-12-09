@@ -113,6 +113,30 @@
     }
 //!
 
+/*!m
+    Theme Pixel
+
+    Resolves a theme colour string such as "#1a1a1a" to an X11 pixel.
+*/
+    unsigned long ThemePixel(Display* display, int screen,
+                             const std::string& value,
+                             unsigned long fallback)
+    {
+        if (!display || value.empty()) return fallback;
+
+        XColor color{};
+        const Colormap colormap = DefaultColormap(display, screen);
+
+        if (!XParseColor(display, colormap, value.c_str(), &color))
+        {
+            return fallback;
+        }
+
+        if (!XAllocColor(display, colormap, &color)) return fallback;
+        return color.pixel;
+    }
+//!
+
 
 
 
@@ -635,7 +659,9 @@ namespace
 
         XSetWindowAttributes attrs{};
         // attrs.override_redirect = true;
-        attrs.background_pixel = BlackPixel(impl_->display, impl_->screen);
+        attrs.background_pixel = ThemePixel(
+            impl_->display, impl_->screen, theme_.background,
+            BlackPixel(impl_->display, impl_->screen));
         attrs.event_mask = ExposureMask | KeyPressMask | StructureNotifyMask | PropertyChangeMask;
 
         impl_->window = XCreateWindow(
@@ -680,14 +706,19 @@ namespace
             impl_->display, "MNEMOSYTH_CLIPBOARD", False);
         
         int xfixesErrorBase = 0;
-        
-        if (XFixesQueryExtension(
+
+        if (!clipboard_monitor_)
+        {
+            impl_->xfixesEventBase = -1;
+            impl_->clipboardMonitoring = false;
+        }
+        else if (XFixesQueryExtension(
                 impl_->display,
                 &impl_->xfixesEventBase,
                 &xfixesErrorBase))
         {
             impl_->clipboardMonitoring = true;
-        
+
             XFixesSelectSelectionInput(
                 impl_->display,
                 impl_->window,
@@ -699,7 +730,7 @@ namespace
         {
             impl_->xfixesEventBase = -1;
             impl_->clipboardMonitoring = false;
-        
+
             std::fprintf(stderr,
                 "Warning: XFixes extension unavailable; clipboard monitoring disabled\n");
         }
@@ -919,9 +950,25 @@ namespace
         const int left = 12;
         const int top = 12;
 
-        XSetForeground(impl_->display, impl_->gc, BlackPixel(impl_->display, impl_->screen));
+        const unsigned long background = ThemePixel(
+            impl_->display, impl_->screen, theme_.background,
+            BlackPixel(impl_->display, impl_->screen));
+        const unsigned long foreground = ThemePixel(
+            impl_->display, impl_->screen, theme_.text,
+            WhitePixel(impl_->display, impl_->screen));
+        const unsigned long selection = ThemePixel(
+            impl_->display, impl_->screen, theme_.selection,
+            WhitePixel(impl_->display, impl_->screen));
+        const unsigned long selection_text = ThemePixel(
+            impl_->display, impl_->screen, theme_.selection_text,
+            BlackPixel(impl_->display, impl_->screen));
+        const unsigned long border = ThemePixel(
+            impl_->display, impl_->screen, theme_.border,
+            WhitePixel(impl_->display, impl_->screen));
+
+        XSetForeground(impl_->display, impl_->gc, background);
         XFillRectangle(impl_->display, impl_->window, impl_->gc, 0, 0, width, height);
-        XSetForeground(impl_->display, impl_->gc, WhitePixel(impl_->display, impl_->screen));
+        XSetForeground(impl_->display, impl_->gc, foreground);
 
         const int line_height = impl_->font
             ? impl_->font->ascent + impl_->font->descent + 6
@@ -933,13 +980,13 @@ namespace
         auto draw_status_bar = [&]()
         {
             const int separator_y = height - status_height;
-            XSetForeground(impl_->display, impl_->gc,
-                           WhitePixel(impl_->display, impl_->screen));
+            XSetForeground(impl_->display, impl_->gc, border);
             XDrawLine(impl_->display, impl_->window, impl_->gc,
                       left, separator_y, width - left, separator_y);
 
             const int baseline = separator_y + 4
                 + (impl_->font ? impl_->font->ascent : line_height - 4);
+            XSetForeground(impl_->display, impl_->gc, foreground);
             XDrawString(impl_->display, impl_->window, impl_->gc,
                         left, baseline, impl_->modeLabel.c_str(),
                         static_cast<int>(impl_->modeLabel.size()));
@@ -1035,20 +1082,17 @@ namespace
 
             if (index == static_cast<int>(impl_->listSelected))
             {
-                XSetForeground(impl_->display, impl_->gc,
-                               WhitePixel(impl_->display, impl_->screen));
+                XSetForeground(impl_->display, impl_->gc, selection);
                 const int highlight_top = baseline
                     - (impl_->font ? impl_->font->ascent : line_height - 4) - 3;
                 XFillRectangle(impl_->display, impl_->window, impl_->gc,
                                left - 4, highlight_top,
                                width - left * 2 + 8, line_height);
-                XSetForeground(impl_->display, impl_->gc,
-                               BlackPixel(impl_->display, impl_->screen));
+                XSetForeground(impl_->display, impl_->gc, selection_text);
             }
             else
             {
-                XSetForeground(impl_->display, impl_->gc,
-                               WhitePixel(impl_->display, impl_->screen));
+                XSetForeground(impl_->display, impl_->gc, foreground);
             }
 
             XDrawString(impl_->display, impl_->window, impl_->gc,

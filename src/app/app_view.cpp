@@ -193,21 +193,17 @@ namespace mnemosyth::app
         /*!m
             Config Rows
         */
-        std::vector<ViewRow> ConfigRows()
+        std::vector<ViewRow> ConfigRows(const config::AppConfig& config)
         {
-            const std::vector<std::string> values =
-            {
-                "Config editing is not implemented yet.",
-                "max_clips          (planned)",
-                "theme              (planned)",
-                "clipboard_monitor  enabled"
-            };
+            const auto entries = config::AppConfigEntries(config);
 
             std::vector<ViewRow> rows;
-            rows.reserve(values.size());
+            rows.reserve(entries.size());
 
-            for (const auto& value : values)
+            for (const auto& entry : entries)
             {
+                const std::string value =
+                    PadRight(entry.label, 18) + entry.value;
                 rows.push_back({ value, value, "" });
             }
 
@@ -265,7 +261,8 @@ namespace mnemosyth::app
     */
     void RefreshView(AppState& state, WindowManager& window,
                      clips::ClipStore& clips,
-                     const std::vector<config::Keybinding>& bindings)
+                     const std::vector<config::Keybinding>& bindings,
+                     const config::AppConfig& app_config)
     {
         std::vector<ViewRow> allRows;
         std::vector<std::size_t> sources;
@@ -381,8 +378,27 @@ namespace mnemosyth::app
             }
 
             case mode::Mode::Config:
-                allRows = ConfigRows();
+            {
+                allRows = ConfigRows(app_config);
+                sources.reserve(allRows.size());
+
+                for (std::size_t i = 0; i < allRows.size(); ++i)
+                {
+                    sources.push_back(i);
+                }
                 break;
+            }
+
+            case mode::Mode::Themes:
+            {
+                for (const auto& theme : state.themes)
+                {
+                    const std::string value = PadRight(theme.name, 22)
+                        + theme.description;
+                    allRows.push_back({ value, value, "" });
+                }
+                break;
+            }
 
             case mode::Mode::Help:
                 allRows = HelpRows(bindings);
@@ -412,6 +428,7 @@ namespace mnemosyth::app
 
         state.clipIndices.clear();
         state.pinnedIndices.clear();
+        state.configIndices.clear();
         state.markPaths.clear();
 
         if (state.mode == mode::Mode::Normal)
@@ -421,6 +438,10 @@ namespace mnemosyth::app
         else if (state.mode == mode::Mode::Pinned)
         {
             state.pinnedIndices = filteredSources;
+        }
+        else if (state.mode == mode::Mode::Config)
+        {
+            state.configIndices = filteredSources;
         }
         else if (state.mode == mode::Mode::Marks)
         {
@@ -462,6 +483,10 @@ namespace mnemosyth::app
 
                     case mode::Mode::Config:
                         rows = EmptyRow("No settings.");
+                        break;
+
+                    case mode::Mode::Themes:
+                        rows = EmptyRow("No themes found.");
                         break;
 
                     case mode::Mode::Help:
@@ -511,6 +536,14 @@ namespace mnemosyth::app
         if (state.prompt == PromptKind::NewMarkFolder)
         {
             searchLabel = "New folder: " + state.promptText + "_";
+        }
+        else if (state.prompt == PromptKind::ConfigValue)
+        {
+            searchLabel = state.configKey + ": " + state.promptText + "_";
+            if (!state.promptError.empty())
+            {
+                searchLabel += "  " + state.promptError;
+            }
         }
         else if (state.searchActive || has_query)
         {

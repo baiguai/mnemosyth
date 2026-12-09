@@ -1,7 +1,6 @@
 #include <algorithm>
 #include <iostream>
 #include <filesystem>
-#include <fstream>
 #include <functional>
 #include <map>
 #include <set>
@@ -27,6 +26,7 @@ INSERT - edit the currently selected clip.
 MARKS - navigate and manage / use bookmarked clips and groups.
 PINNED - navigate and manage / use pinned clips.
 CONFIG - manage application settings.
+THEMES - preview and choose a colour theme.
 HELP - navigate key bindings reference, view binding full documentation.
 */
 
@@ -229,71 +229,21 @@ namespace
     //!
 
     /*!m
-        Window State Path
+        Application Config Path
     */
-    std::filesystem::path WindowStatePath(
-        const std::filesystem::path& data_path)
+    std::filesystem::path AppConfigPath(
+        const std::filesystem::path& config_path)
     {
-        return data_path / "window.conf";
+        return config_path.parent_path() / "app.conf";
     }
     //!
 
     /*!m
-        Load Window Geometry
+        Themes Path
     */
-    bool LoadWindowGeometry(const std::filesystem::path& path,
-                            WindowManager::Geometry& geometry)
+    std::filesystem::path ThemesPath(const std::filesystem::path& config_path)
     {
-        std::ifstream input(path);
-        if (!input) return false;
-
-        int x = 0;
-        int y = 0;
-        int width = 0;
-        int height = 0;
-        if (!(input >> x >> y >> width >> height)) return false;
-        if (width <= 0 || height <= 0) return false;
-
-        geometry.x = x;
-        geometry.y = y;
-        geometry.width = width;
-        geometry.height = height;
-        return true;
-    }
-    //!
-
-    /*!m
-        Save Window Geometry
-    */
-    bool SaveWindowGeometry(const std::filesystem::path& path,
-                            const WindowManager::Geometry& geometry)
-    {
-        namespace fs = std::filesystem;
-
-        std::error_code error;
-        const auto parent = path.parent_path();
-        if (!parent.empty()) fs::create_directories(parent, error);
-        if (error) return false;
-
-        fs::path temporary = path;
-        temporary += ".tmp";
-
-        {
-            std::ofstream output(temporary, std::ios::trunc);
-            if (!output) return false;
-            output << geometry.x << ' ' << geometry.y << ' '
-                   << geometry.width << ' ' << geometry.height << '\n';
-            if (!output) return false;
-        }
-
-        fs::rename(temporary, path, error);
-        if (error)
-        {
-            fs::remove(temporary, error);
-            return false;
-        }
-
-        return true;
+        return config_path.parent_path() / "themes";
     }
     //!
 }
@@ -310,7 +260,22 @@ int main(int argc, char* argv[])
     mnemosyth::app::AppState state;
 
     const auto data_path = DataPath(argc, argv);
-    mnemosyth::clips::ClipStore clips(data_path);
+    const auto config_path = ConfigPath(argc, argv);
+    const auto app_config_path = AppConfigPath(config_path);
+    const auto themes_path = ThemesPath(config_path);
+
+    mnemosyth::config::AppConfig app_config;
+    if (!mnemosyth::config::LoadAppConfig(app_config_path.string(), app_config))
+    {
+        mnemosyth::config::SaveAppConfig(app_config_path.string(), app_config);
+    }
+
+    mnemosyth::config::ThemeInfo startup_theme;
+    mnemosyth::config::LoadTheme(
+        themes_path.string(), app_config.theme, startup_theme);
+    window.setTheme(startup_theme.colors);
+
+    mnemosyth::clips::ClipStore clips(data_path, app_config.max_clips);
     std::string clip_error;
     if (!clips.Open(clip_error))
     {
@@ -319,7 +284,9 @@ int main(int argc, char* argv[])
     }
 
     mnemosyth::operations::OperationMap operations;
-    mnemosyth::operations::RegisterOperations(operations, window, clips, state);
+    mnemosyth::operations::RegisterOperations(
+        operations, window, clips, state, app_config,
+        app_config_path.string(), themes_path.string());
 
     std::set<std::string> operation_names;
     for (const auto& entry : operations)
@@ -328,7 +295,6 @@ int main(int argc, char* argv[])
     }
 
     std::vector<mnemosyth::config::Keybinding> bindings;
-    const auto config_path = ConfigPath(argc, argv);
     const bool config_ok = mnemosyth::config::LoadKeybindings(
         config_path.string(), operation_names, bindings);
 
@@ -360,7 +326,8 @@ int main(int argc, char* argv[])
 
     auto refresh_view = [&]()
     {
-        mnemosyth::app::RefreshView(state, window, clips, bindings);
+        mnemosyth::app::RefreshView(
+            state, window, clips, bindings, app_config);
     };
 
     window.setKeyHandler([&window, config_ok, &mode_bindings, &global_bindings,
@@ -391,13 +358,19 @@ int main(int argc, char* argv[])
             {
                 state.prompt = mnemosyth::app::PromptKind::None;
                 state.promptText.clear();
+                state.promptError.clear();
+                state.configKey.clear();
                 refresh_view();
                 return;
             }
 
             if (key == "Return" || key == "KP_Enter")
             {
-                const auto accept = operations.find("mark_prompt_accept");
+                const char* name =
+                    state.prompt == mnemosyth::app::PromptKind::ConfigValue
+                        ? "config_commit"
+                        : "mark_prompt_accept";
+                const auto accept = operations.find(name);
                 if (accept != operations.end()) accept->second();
                 refresh_view();
                 return;
@@ -406,6 +379,7 @@ int main(int argc, char* argv[])
             if (key == "BackSpace")
             {
                 if (!state.promptText.empty()) state.promptText.pop_back();
+                state.promptError.clear();
                 refresh_view();
                 return;
             }
@@ -414,6 +388,7 @@ int main(int argc, char* argv[])
             if (!character.empty())
             {
                 state.promptText += character;
+                state.promptError.clear();
                 refresh_view();
             }
 
@@ -457,6 +432,14 @@ int main(int argc, char* argv[])
                 if (state.mode == mnemosyth::mode::Mode::Help)
                 {
                     state.searchActive = false;
+                    refresh_view();
+                    return;
+                }
+
+                if (state.mode == mnemosyth::mode::Mode::Config)
+                {
+                    const auto edit = operations.find("config_edit");
+                    if (edit != operations.end()) edit->second();
                     refresh_view();
                     return;
                 }
@@ -527,16 +510,32 @@ int main(int argc, char* argv[])
     });
 
 
+    window.setClipboardMonitor(app_config.clipboard_monitor);
+
     if (!window.create(800, 600, "Mnemosyth"))
     {
         std::cerr << "Cannot open display\n";
         return 1;
     }
 
-    const auto window_state_path = WindowStatePath(data_path);
     WindowManager::Geometry window_geometry;
-    if (LoadWindowGeometry(window_state_path, window_geometry))
+    const bool geometry_configured =
+        app_config.window_x != -1 || app_config.window_y != -1
+        || app_config.window_width != -1 || app_config.window_height != -1;
+
+    if (geometry_configured && window.getGeometry(window_geometry))
     {
+        if (app_config.window_x != -1) window_geometry.x = app_config.window_x;
+        if (app_config.window_y != -1) window_geometry.y = app_config.window_y;
+        if (app_config.window_width > 0)
+        {
+            window_geometry.width = app_config.window_width;
+        }
+        if (app_config.window_height > 0)
+        {
+            window_geometry.height = app_config.window_height;
+        }
+
         window.setGeometry(window_geometry);
     }
 
@@ -555,8 +554,13 @@ int main(int argc, char* argv[])
 
     if (window.getGeometry(window_geometry))
     {
-        SaveWindowGeometry(window_state_path, window_geometry);
+        app_config.window_x = window_geometry.x;
+        app_config.window_y = window_geometry.y;
+        app_config.window_width = window_geometry.width;
+        app_config.window_height = window_geometry.height;
     }
+
+    mnemosyth::config::SaveAppConfig(app_config_path.string(), app_config);
 
     window.destroy();
 

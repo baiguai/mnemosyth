@@ -1,0 +1,11 @@
+{
+  "name": "Royal Blue",
+  "description": "Elegant royal blue theme",
+  "colors": {
+    "background": "#0a0a3d",
+    "text": "#4169e1",
+    "selection": "#1a1a5e",
+    "selection_text": "#8ecdef",
+    "border": "#1e3a8a"
+  }
+}

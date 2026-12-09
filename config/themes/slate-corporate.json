@@ -1,0 +1,11 @@
+{
+  "name": "Slate Corporate",
+  "description": "Slate Corporate theme with dark colors",
+  "colors": {
+    "background": "#0f1419",
+    "text": "#bfbdb6",
+    "selection": "#252a33",
+    "selection_text": "#ffffff",
+    "border": "#4d5566"
+  }
+}

@@ -227,8 +227,9 @@ namespace mnemosyth::clips
     /*!c
         Clip Store Constructor
     */
-    ClipStore::ClipStore(std::filesystem::path clips_dir)
+    ClipStore::ClipStore(std::filesystem::path clips_dir, std::size_t max_clips)
         : clips_dir_(std::move(clips_dir))
+        , max_clips_(max_clips == 0 ? 500 : max_clips)
     {}
     //!
 
@@ -284,7 +285,12 @@ namespace mnemosyth::clips
 
         if (!vault_exists) return Save(error);
 
-        return LoadVault(error);
+        if (!LoadVault(error)) return false;
+
+        const std::size_t previousSize = clips_.size();
+        TrimToMaxClips();
+
+        return clips_.size() == previousSize || Save(error);
     }
     //!
 
@@ -456,7 +462,6 @@ namespace mnemosyth::clips
     {
         if (text.empty()) return true;
 
-        const std::size_t previousSelected = selected_;
         std::size_t duplicateIndex = clips_.size();
 
         for (std::size_t i = 0; i < clips_.size(); ++i)
@@ -475,15 +480,16 @@ namespace mnemosyth::clips
             return true;
         }
 
+        const auto previousClips = clips_;
+        const std::size_t previousSelected = selected_;
+
         Clip clip;
-        Clip previousDuplicate;
         const bool hasDuplicate = duplicateIndex < clips_.size();
 
         if (hasDuplicate)
         {
-            previousDuplicate = clips_[duplicateIndex];
-            clip.id = previousDuplicate.id;
-            clip.pinned = previousDuplicate.pinned;
+            clip.id = clips_[duplicateIndex].id;
+            clip.pinned = clips_[duplicateIndex].pinned;
             clips_.erase(clips_.begin()
                 + static_cast<std::ptrdiff_t>(duplicateIndex));
         }
@@ -498,19 +504,77 @@ namespace mnemosyth::clips
         clips_.push_back(std::move(clip));
         selected_ = clips_.size() - 1;
 
+        TrimToMaxClips();
+
         if (!Save(error))
         {
-            clips_.pop_back();
-
-            if (hasDuplicate)
-            {
-                clips_.insert(
-                    clips_.begin()
-                        + static_cast<std::ptrdiff_t>(duplicateIndex),
-                    std::move(previousDuplicate));
-            }
-
+            clips_ = previousClips;
             selected_ = previousSelected;
+            return false;
+        }
+
+        return true;
+    }
+    //!
+
+    /*!m
+        Trim Clips To Maximum
+
+        Removes the oldest unpinned clips until the store fits within the
+        configured maximum. Pinned clips are preserved even if they exceed it.
+    */
+    void ClipStore::TrimToMaxClips()
+    {
+        if (max_clips_ == 0) return;
+
+        while (clips_.size() > max_clips_)
+        {
+            const auto removable = std::find_if(
+                clips_.begin(), clips_.end(),
+                [](const Clip& clip) { return !clip.pinned; });
+
+            if (removable == clips_.end()) break;
+
+            const std::size_t index = static_cast<std::size_t>(
+                removable - clips_.begin());
+            clips_.erase(removable);
+
+            if (selected_ > index)
+            {
+                --selected_;
+            }
+            else if (selected_ == index)
+            {
+                if (clips_.empty()) selected_ = 0;
+                else if (index < clips_.size()) selected_ = index;
+                else selected_ = clips_.size() - 1;
+            }
+        }
+    }
+    //!
+
+    /*!m
+        Set Maximum Clips
+
+        Updates the clip limit, trims the store if needed, and persists the
+        result.
+    */
+    bool ClipStore::SetMaxClips(std::size_t max_clips, std::string& error)
+    {
+        const std::size_t previousMax = max_clips_;
+        const auto previousClips = clips_;
+        const std::size_t previousSelected = selected_;
+
+        max_clips_ = max_clips == 0 ? 500 : max_clips;
+        TrimToMaxClips();
+
+        if (clips_.size() == previousClips.size()) return true;
+
+        if (!Save(error))
+        {
+            clips_ = previousClips;
+            selected_ = previousSelected;
+            max_clips_ = previousMax;
             return false;
         }
 
@@ -774,14 +838,15 @@ namespace mnemosyth::clips
         return DeleteAt(selected_, error);
     }
     //!
-
     /*!m
-        Delete Pinned Clip At Display Index
+        Unpin Clip At Display Index
 
-        Deletes the pinned clip at the given newest-first pinned display index.
+        Clears the pinned flag of the clip at the given newest-first pinned
+        display index, leaving the clip itself in the store, and persists the
+        change.
     */
-    bool ClipStore::DeletePinnedAtDisplayIndex(std::size_t displayIndex,
-                                               std::string& error)
+    bool ClipStore::UnpinPinnedAtDisplayIndex(std::size_t displayIndex,
+                                              std::string& error)
     {
         std::vector<std::size_t> pinnedIndices;
         pinnedIndices.reserve(clips_.size());
@@ -795,30 +860,11 @@ namespace mnemosyth::clips
         if (displayIndex >= pinnedIndices.size()) return true;
 
         const std::size_t clipIndex = pinnedIndices[displayIndex];
-        const std::size_t previousSelected = selected_;
-        Clip removed = clips_[clipIndex];
-
-        clips_.erase(clips_.begin() + static_cast<std::ptrdiff_t>(clipIndex));
-
-        if (clips_.empty())
-        {
-            selected_ = 0;
-        }
-        else if (selected_ == clipIndex)
-        {
-            selected_ = (clipIndex < clips_.size()) ? clipIndex : (clips_.size() - 1);
-        }
-        else if (selected_ > clipIndex)
-        {
-            --selected_;
-        }
+        clips_[clipIndex].pinned = false;
 
         if (!Save(error))
         {
-            clips_.insert(
-                clips_.begin() + static_cast<std::ptrdiff_t>(clipIndex),
-                std::move(removed));
-            selected_ = previousSelected;
+            clips_[clipIndex].pinned = true;
             return false;
         }
 

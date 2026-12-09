@@ -1,0 +1,11 @@
+{
+  "name": "Solarized Dark",
+  "description": "Solarized Dark theme with dark colors",
+  "colors": {
+    "background": "#002b36",
+    "text": "#839496",
+    "selection": "#073642",
+    "selection_text": "#ffffff",
+    "border": "#586e75"
+  }
+}
