@@ -88,6 +88,12 @@ namespace mnemosyth::clips
                                 std::string& error);
             bool MoveMarkPath(const std::vector<std::size_t>& path,
                               int direction, std::string& error);
+            bool MoveMarkOut(const std::vector<std::size_t>& path,
+                             std::vector<std::size_t>& newPath,
+                             std::string& error);
+            bool MoveMarkIn(const std::vector<std::size_t>& path,
+                            std::vector<std::size_t>& newPath,
+                            std::string& error);
             const std::vector<MarkNode>& MarkChildren() const;
             const MarkNode* MarkNodeAt(const std::vector<std::size_t>& path) const;
             const MarkNode& MarkRoot() const { return mark_root_; }
