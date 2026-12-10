@@ -1038,6 +1038,73 @@ namespace mnemosyth::clips
     //!
 
     /*!m
+        Move Mark Path
+
+        Reorders the node at an absolute mark path among its siblings. A
+        negative direction moves it toward the start of the list, a positive
+        direction toward the end. The active folder path is adjusted so it
+        continues to reference the same folder after the reorder.
+    */
+    bool ClipStore::MoveMarkPath(const std::vector<std::size_t>& path,
+                                 int direction, std::string& error)
+    {
+        if (path.empty() || direction == 0) return true;
+
+        const std::size_t childIndex = path.back();
+        const std::size_t parentDepth = path.size() - 1;
+
+        MarkNode* parent = &mark_root_;
+        for (std::size_t depth = 0; depth < parentDepth; ++depth)
+        {
+            const std::size_t index = path[depth];
+            if (parent->kind != MarkNode::Kind::Folder
+                || index >= parent->children.size())
+            {
+                return true;
+            }
+
+            parent = &parent->children[index];
+        }
+
+        if (parent->kind != MarkNode::Kind::Folder) return true;
+        if (childIndex >= parent->children.size()) return true;
+
+        if (direction < 0 && childIndex == 0) return true;
+        if (direction > 0 && childIndex + 1 >= parent->children.size())
+        {
+            return true;
+        }
+
+        const std::size_t targetIndex = direction < 0
+            ? childIndex - 1
+            : childIndex + 1;
+
+        std::swap(
+            parent->children[childIndex],
+            parent->children[targetIndex]);
+
+        if (!Save(error))
+        {
+            std::swap(
+                parent->children[childIndex],
+                parent->children[targetIndex]);
+            return false;
+        }
+
+        if (mark_path_.size() > parentDepth
+            && std::equal(path.begin(), path.begin() + parentDepth,
+                          mark_path_.begin()))
+        {
+            std::size_t& active = mark_path_[parentDepth];
+            if (active == childIndex) active = targetIndex;
+            else if (active == targetIndex) active = childIndex;
+        }
+
+        return true;
+    }
+    //!
+
+    /*!m
         Mark Path
 
         Returns a slash-delimited path to the active mark folder.

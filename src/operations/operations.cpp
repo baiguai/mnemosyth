@@ -428,6 +428,48 @@ namespace mnemosyth::operations
             state.searchQuery.clear();
         };
 
+        auto moveMark = [&state, &clips](int direction)
+        {
+            if (state.viewSelected >= state.markPaths.size()) return;
+
+            const auto path = state.markPaths[state.viewSelected];
+            if (path.empty()) return;
+
+            const std::size_t childIndex = path.back();
+
+            auto parentPath = path;
+            parentPath.pop_back();
+            const auto* parent = clips.MarkNodeAt(parentPath);
+            if (!parent
+                || parent->kind != mnemosyth::clips::MarkNode::Kind::Folder)
+            {
+                return;
+            }
+
+            if (direction < 0 && childIndex == 0) return;
+            if (direction > 0 && childIndex + 1 >= parent->children.size())
+            {
+                return;
+            }
+
+            std::string error;
+            if (!clips.MoveMarkPath(path, direction, error))
+            {
+                std::cerr << "Cannot move mark: " << error << "\n";
+                return;
+            }
+
+            if (state.searchQuery.empty())
+            {
+                state.viewSelected = direction < 0
+                    ? childIndex - 1
+                    : childIndex + 1;
+            }
+        };
+
+        operations["mark_move_up"] = [moveMark] { moveMark(-1); };
+        operations["mark_move_down"] = [moveMark] { moveMark(1); };
+
         operations["select_next"] = [&state, &clips, previewTheme]
         {
             switch (state.mode)
