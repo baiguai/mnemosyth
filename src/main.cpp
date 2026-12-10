@@ -34,7 +34,7 @@ HELP - navigate key bindings reference, view binding full documentation.
 
 
 
-/*!
+/*>
     Main Helper Methods
 */
 namespace

@@ -2262,172 +2262,75 @@
             "children": [
               {
                 "id": "ccb9e61b",
-                "title": "Clipboard Read Struct",
-                "content": "Clipboard Read Struct\n\nconstexpr std::size_t MaxClipboardBytes = 1024 * 1024;\n\nstruct ClipboardRead\n{\n    std::string buffer;\n    Atom target { 0 };\n    bool incr { false };\n    bool tooLarge { false };\n    bool fallbackTried { false };\n    ::Window lastOwner { 0 };\n    Time lastTimestamp { 0 };\n};",
-                "children": [],
+                "title": "Structs",
+                "content": "Structs",
+                "children": [
+                  {
+                    "id": "70486992",
+                    "title": "Clipboard Read Struct",
+                    "content": "Clipboard Read Struct\n\nconstexpr std::size_t MaxClipboardBytes = 1024 * 1024;\n\nstruct ClipboardRead\n{\n    std::string buffer;\n    Atom target { 0 };\n    bool incr { false };\n    bool tooLarge { false };\n    bool fallbackTried { false };\n    ::Window lastOwner { 0 };\n    Time lastTimestamp { 0 };\n};",
+                    "children": [],
+                    "expanded": false
+                  },
+                  {
+                    "id": "44a4e3dc",
+                    "title": "WindowManager Impl Struct",
+                    "content": "WindowManager Impl Struct\n\nstruct WindowManager::Impl\n{\n    Display* display { nullptr };\n    ::Window window { 0 };\n    ::Window root { 0 };\n    GC gc { nullptr };\n    XFontStruct* font { nullptr };\n    int screen { 0 };\n\n    //| Clipboard Monitoring\n    //>>\n    Atom clipboardAtom { 0 };\n    Atom utf8Atom { 0 };\n    Atom stringAtom { 0 };\n    Atom targetsAtom { 0 };\n    Atom textAtom { 0 };\n    Atom incrAtom { 0 };\n    Atom clipboardPropertyAtom { 0 };\n\n    std::string clipboardText;\n    ClipboardRead clipboardRead;\n\n    int xfixesEventBase { -1 };\n    bool clipboardMonitoring { false };",
+                    "children": [],
+                    "expanded": false
+                  }
+                ],
                 "expanded": false
               },
               {
-                "id": "90cec71e",
-                "title": "Constructor",
-                "content": "Constructor\n\nSignature: WindowManager::WindowManager() : impl_(std::make_unique<Impl>())\nConstructor: WindowManager\nInitializers:\n    impl_ std::make_unique<Impl>()\nCalls: (none found)\nCalled By:\n    [Destructor]_Destructor_\n\nWindowManager::WindowManager()\n    : impl_(std::make_unique<Impl>())\n{}",
-                "children": [],
-                "expanded": false
-              },
-              {
-                "id": "9c62aa59",
-                "title": "Create Method",
-                "content": "Create Method\n\nSignature: bool WindowManager::create(int width, int height, const char* title)\nMethod: create\nReturns: bool WindowManager\nParameters:\n    width  int\n    height int\n    title  const char*\nCalls:\n    [ThemePixel]_Theme Pixel_\nCalled By:\n    [main]_Main Method_",
-                "children": [],
-                "expanded": false
-              },
-              {
-                "id": "ad950026",
-                "title": "Destroy Method",
-                "content": "Destroy Method\n\nSignature: void WindowManager::destroy()\nMethod: destroy\nReturns: void WindowManager\nCalls: (none found)\nCalled By:\n    [Destructor]_Destructor_\n    [main]_Main Method_",
-                "children": [],
-                "expanded": false
-              },
-              {
-                "id": "cb198174",
-                "title": "Destructor",
-                "content": "Destructor\n\n--------------------------------------------------------------------------------\n\nWindowManager::~WindowManager()\n{\n    destroy();\n}",
-                "children": [],
-                "expanded": false
-              },
-              {
-                "id": "eb16df88",
-                "title": "Draw Clip List",
-                "content": "Draw Clip List\n\nDraws the scrollable clip rows and the bottom mode status bar.\n\nSignature: void WindowManager::drawList()\nMethod: drawList\nReturns: void WindowManager\nCalls:\n    [ThemePixel]_Theme Pixel_\nCalled By:\n    [refresh]_Refresh Window_\n    [run]_WindowManager Run Method_",
-                "children": [],
-                "expanded": false
-              },
-              {
-                "id": "2fcfcd86",
-                "title": "Get Window Geometry",
-                "content": "Get Window Geometry\n\nReturns the window's current root-relative position and size.\n\nSignature: bool WindowManager::getGeometry(Geometry& geometry) const\nMethod: getGeometry\nReturns: bool WindowManager\nQualifiers: const\nParameters:\n    geometry Geometry&\nCalls: (none found)\nCalled By:\n    [main]_Main Method_",
-                "children": [],
-                "expanded": false
-              },
-              {
-                "id": "ffe08cb5",
-                "title": "Key Sym From Name",
-                "content": "Key Sym From Name\n\nSignature: KeySym KeySymFromName(const std::string& key)\nMethod: KeySymFromName\nReturns: KeySym\nParameters:\n    key const std::string&\nCalls: (none found)\nCalled By:\n    [registerGlobalHotkeys]_Register Global Hotkeys_",
-                "children": [],
-                "expanded": false
-              },
-              {
-                "id": "b792a032",
-                "title": "Refresh Window",
-                "content": "Refresh Window\n\nSignature: void WindowManager::refresh()\nMethod: refresh\nReturns: void WindowManager\nCalls:\n    [drawList]_Draw Clip List_\nCalled By:\n    [setList]_Set List Content_\n    [setMode]_Set Mode_\n    [setSearch]_Set Search Label_",
-                "children": [],
-                "expanded": false
-              },
-              {
-                "id": "bcb32ae2",
-                "title": "Register Global Hotkeys",
-                "content": "Register Global Hotkeys\n\nSignature: void WindowManager::registerGlobalHotkeys(const std::vector<std::string>& combos)\nMethod: registerGlobalHotkeys\nReturns: void WindowManager\nParameters:\n    combos const std::vector<std::string>&\nCalls:\n    [KeyComboToString]_Key Combo to String_\n    [KeySymFromName]_Key Sym From Name_\n    [ParseKeyCombo]_Parse Key Combo_\n    [XModifierMask]_XModifierMask_\nCalled By:\n    [main]_Main Method_",
-                "children": [],
-                "expanded": false
-              },
-              {
-                "id": "26642977",
-                "title": "Set Clipboard Text",
-                "content": "Set Clipboard Text\n\nTakes ownership of the X11 CLIPBOARD selection and serves the supplied\ntext to requesting applications.\n\nSignature: void WindowManager::setClipboardText(const std::string& text)\nMethod: setClipboardText\nReturns: void WindowManager\nParameters:\n    text const std::string&\nCalls: (none found)\nCalled By:\n    [RegisterOperations]_Register Operations_",
-                "children": [],
-                "expanded": false
-              },
-              {
-                "id": "7064a1cd",
-                "title": "Set List Content",
-                "content": "Set List Content\n\nSignature: void WindowManager::setList(std::vector<std::string> rows, std::size_t selected)\nMethod: setList\nReturns: void WindowManager\nParameters:\n    rows     std::vector<std::string>\n    selected std::size_t\nCalls:\n    [refresh]_Refresh Window_\nCalled By:\n    [RefreshView]_Refresh View_",
-                "children": [],
-                "expanded": false
-              },
-              {
-                "id": "1923a840",
-                "title": "Set Mode",
-                "content": "Set Mode\n\nUpdates the mode label shown in the bottom status bar.\n\nSignature: void WindowManager::setMode(const std::string& mode)\nMethod: setMode\nReturns: void WindowManager\nParameters:\n    mode const std::string&\nCalls:\n    [refresh]_Refresh Window_\nCalled By:\n    [RefreshView]_Refresh View_\n    [RegisterOperations]_Register Operations_",
-                "children": [],
-                "expanded": false
-              },
-              {
-                "id": "c6c6e441",
-                "title": "Set Search Label",
-                "content": "Set Search Label\n\nUpdates the filter prompt shown on the right side of the status bar.\n\nSignature: void WindowManager::setSearch(const std::string& search)\nMethod: setSearch\nReturns: void WindowManager\nParameters:\n    search const std::string&\nCalls:\n    [refresh]_Refresh Window_\nCalled By:\n    [RefreshView]_Refresh View_",
-                "children": [],
-                "expanded": false
-              },
-              {
-                "id": "6a5f9c2b",
-                "title": "Set Window Geometry",
-                "content": "Set Window Geometry\n\nMoves and resizes the window, keeping it within the visible screen bounds.\n\nSignature: void WindowManager::setGeometry(const Geometry& geometry)\nMethod: setGeometry\nReturns: void WindowManager\nParameters:\n    geometry const Geometry&\nCalls: (none found)\nCalled By:\n    [main]_Main Method_",
-                "children": [],
-                "expanded": false
-              },
-              {
-                "id": "290712c1",
-                "title": "Show Method",
-                "content": "Show Method\n\nSignature: void WindowManager::show()\nMethod: show\nReturns: void WindowManager\nCalls: (none found)\nCalled By:\n    [RegisterOperations]_Register Operations_",
-                "children": [],
-                "expanded": false
-              },
-              {
-                "id": "06d42240",
-                "title": "Theme Pixel",
-                "content": "Theme Pixel\n\nResolves a theme colour string such as \"#1a1a1a\" to an X11 pixel.\n\nSignature: unsigned long ThemePixel(Display* display, int screen, const std::string& value, unsigned long fallback)\nMethod: ThemePixel\nReturns: unsigned long\nParameters:\n    display  Display*\n    screen   int\n    value    const std::string&\n    fallback unsigned long\nCalls: (none found)\nCalled By:\n    [create]_Create Method_\n    [drawList]_Draw Clip List_",
-                "children": [],
-                "expanded": false
-              },
-              {
-                "id": "5de58cee",
+                "id": "24998f04",
                 "title": "Window X11 Helper Methods",
                 "content": "Window X11 Helper Methods",
                 "children": [
                   {
-                    "id": "b6b3899f",
+                    "id": "643946fa",
                     "title": "Finish Clipboard",
                     "content": "Finish Clipboard\n\nSignature: void FinishClipboard( Display* display, ::Window window, Atom property, ClipboardRead& read, const std::function<void(const std::string&)>& handler)\nMethod: FinishClipboard\nReturns: void\nParameters:\n    display  Display*\n    window   ::Window\n    property Atom\n    read     ClipboardRead&\n    handler  const std::function<void(const std::string&)>&\nCalls: (none found)\nCalled By:\n    [HandlePropertyNotify]_Handle Property Notify_\n    [ReadClipboardProperty]_Read Clipboard Property_",
                     "children": [],
                     "expanded": false
                   },
                   {
-                    "id": "4381cd89",
+                    "id": "a28954a9",
                     "title": "Handle Property Notify",
                     "content": "Handle Property Notify\n\nSignature: void HandlePropertyNotify( Display* display, ::Window window, const XPropertyEvent& event, Atom propertyAtom, ClipboardRead& read, const std::function<void(const std::string&)>& handler)\nMethod: HandlePropertyNotify\nReturns: void\nParameters:\n    display      Display*\n    window       ::Window\n    event        const XPropertyEvent&\n    propertyAtom Atom\n    read         ClipboardRead&\n    handler      const std::function<void(const std::string&)>&\nCalls:\n    [FinishClipboard]_Finish Clipboard_\nCalled By:\n    [run]_WindowManager Run Method_",
                     "children": [],
                     "expanded": false
                   },
                   {
-                    "id": "53a3b3f3",
+                    "id": "08f6f799",
                     "title": "Handle Selection Notify",
                     "content": "Handle Selection Notify\n\nSignature: void HandleSelectionNotify( Display* display, ::Window window, const XSelectionEvent& event, Atom clipboardAtom, Atom utf8Atom, Atom stringAtom, Atom propertyAtom, Atom incrAtom, ClipboardRead& read, const std::function<void(const std::string&)>& handler)\nMethod: HandleSelectionNotify\nReturns: void\nParameters:\n    display       Display*\n    window        ::Window\n    event         const XSelectionEvent&\n    clipboardAtom Atom\n    utf8Atom      Atom\n    stringAtom    Atom\n    propertyAtom  Atom\n    incrAtom      Atom\n    read          ClipboardRead&\n    handler       const std::function<void(const std::string&)>&\nCalls:\n    [ReadClipboardProperty]_Read Clipboard Property_\nCalled By:\n    [run]_WindowManager Run Method_",
                     "children": [],
                     "expanded": false
                   },
                   {
-                    "id": "a28954a9",
+                    "id": "b6b3899f",
                     "title": "Handle Selection Request",
                     "content": "Handle Selection Request\n\nSignature: void HandleSelectionRequest( Display* display, const XSelectionRequestEvent& event, Atom clipboardAtom, Atom utf8Atom, Atom stringAtom, Atom targetsAtom, Atom textAtom, const std::string& text)\nMethod: HandleSelectionRequest\nReturns: void\nParameters:\n    display       Display*\n    event         const XSelectionRequestEvent&\n    clipboardAtom Atom\n    utf8Atom      Atom\n    stringAtom    Atom\n    targetsAtom   Atom\n    textAtom      Atom\n    text          const std::string&\nCalls: (none found)\nCalled By:\n    [run]_WindowManager Run Method_",
                     "children": [],
                     "expanded": false
                   },
                   {
-                    "id": "643946fa",
+                    "id": "aef43c0b",
                     "title": "Key Mapper Helper",
                     "content": "Key Mapper Helper\n\nSignature: const char* ConfigKeyName(KeySym sym)\nMethod: ConfigKeyName\nReturns: const char*\nParameters:\n    sym KeySym\nCalls: (none found)\nCalled By:\n    [KeyToken]_Key Token Handler_\n\n--------------------------------------------------------------------------------\n\nswitch (sym)\n{\n    case XK_Escape:\n        return \"Esc\";\n    case XK_question:\n        return \"?\";\n    case XK_apostrophe:\n        return \"'\";\n    default:\n        return nullptr;\n}",
                     "children": [],
                     "expanded": false
                   },
                   {
-                    "id": "731460a2",
+                    "id": "06d3f5fb",
                     "title": "Key Token Handler",
                     "content": "Key Token Handler\n\nSignature: std::string KeyToken(XEvent& event)\nMethod: KeyToken\nReturns: std::string\nParameters:\n    event XEvent&\nCalls:\n    [ConfigKeyName]_Key Mapper Helper_\nCalled By:\n    [run]_WindowManager Run Method_",
                     "children": [],
                     "expanded": false
                   },
                   {
-                    "id": "08f6f799",
+                    "id": "731460a2",
                     "title": "Read Clipboard Property",
                     "content": "Read Clipboard Property\n\nSignature: void ReadClipboardProperty( Display* display, ::Window window, Atom property, Atom utf8Atom, Atom stringAtom, Atom incrAtom, ClipboardRead& read, const std::function<void(const std::string&)>& handler)\nMethod: ReadClipboardProperty\nReturns: void\nParameters:\n    display    Display*\n    window     ::Window\n    property   Atom\n    utf8Atom   Atom\n    stringAtom Atom\n    incrAtom   Atom\n    read       ClipboardRead&\n    handler    const std::function<void(const std::string&)>&\nCalls:\n    [FinishClipboard]_Finish Clipboard_\nCalled By:\n    [HandleSelectionNotify]_Handle Selection Notify_",
                     "children": [],
@@ -2437,28 +2340,133 @@
                 "expanded": false
               },
               {
+                "id": "cb198174",
+                "title": "Constructor",
+                "content": "Constructor\n\nSignature: WindowManager::WindowManager() : impl_(std::make_unique<Impl>())\nConstructor: WindowManager\nInitializers:\n    impl_ std::make_unique<Impl>()\nCalls: (none found)\nCalled By:\n    [Destructor]_Destructor_\n\nWindowManager::WindowManager()\n    : impl_(std::make_unique<Impl>())\n{}",
+                "children": [],
+                "expanded": false
+              },
+              {
+                "id": "bcb32ae2",
+                "title": "Create Method",
+                "content": "Create Method\n\nSignature: bool WindowManager::create(int width, int height, const char* title)\nMethod: create\nReturns: bool WindowManager\nParameters:\n    width  int\n    height int\n    title  const char*\nCalls:\n    [ThemePixel]_Theme Pixel_\nCalled By:\n    [main]_Main Method_",
+                "children": [],
+                "expanded": false
+              },
+              {
+                "id": "9c62aa59",
+                "title": "Destroy Method",
+                "content": "Destroy Method\n\nSignature: void WindowManager::destroy()\nMethod: destroy\nReturns: void WindowManager\nCalls: (none found)\nCalled By:\n    [Destructor]_Destructor_\n    [main]_Main Method_",
+                "children": [],
+                "expanded": false
+              },
+              {
+                "id": "ad950026",
+                "title": "Destructor",
+                "content": "Destructor\n\n--------------------------------------------------------------------------------\n\nWindowManager::~WindowManager()\n{\n    destroy();\n}",
+                "children": [],
+                "expanded": false
+              },
+              {
+                "id": "290712c1",
+                "title": "Draw Clip List",
+                "content": "Draw Clip List\n\nDraws the scrollable clip rows and the bottom mode status bar.\n\nSignature: void WindowManager::drawList()\nMethod: drawList\nReturns: void WindowManager\nCalls:\n    [ThemePixel]_Theme Pixel_\nCalled By:\n    [refresh]_Refresh Window_\n    [run]_WindowManager Run Method_",
+                "children": [],
+                "expanded": false
+              },
+              {
+                "id": "6a5f9c2b",
+                "title": "Get Window Geometry",
+                "content": "Get Window Geometry\n\nReturns the window's current root-relative position and size.\n\nSignature: bool WindowManager::getGeometry(Geometry& geometry) const\nMethod: getGeometry\nReturns: bool WindowManager\nQualifiers: const\nParameters:\n    geometry Geometry&\nCalls: (none found)\nCalled By:\n    [main]_Main Method_",
+                "children": [],
+                "expanded": false
+              },
+              {
+                "id": "a9aef852",
+                "title": "Key Sym From Name",
+                "content": "Key Sym From Name\n\nSignature: KeySym KeySymFromName(const std::string& key)\nMethod: KeySymFromName\nReturns: KeySym\nParameters:\n    key const std::string&\nCalls: (none found)\nCalled By:\n    [registerGlobalHotkeys]_Register Global Hotkeys_",
+                "children": [],
+                "expanded": false
+              },
+              {
+                "id": "1923a840",
+                "title": "Refresh Window",
+                "content": "Refresh Window\n\nSignature: void WindowManager::refresh()\nMethod: refresh\nReturns: void WindowManager\nCalls:\n    [drawList]_Draw Clip List_\nCalled By:\n    [setList]_Set List Content_\n    [setMode]_Set Mode_\n    [setSearch]_Set Search Label_",
+                "children": [],
+                "expanded": false
+              },
+              {
+                "id": "7064a1cd",
+                "title": "Register Global Hotkeys",
+                "content": "Register Global Hotkeys\n\nSignature: void WindowManager::registerGlobalHotkeys(const std::vector<std::string>& combos)\nMethod: registerGlobalHotkeys\nReturns: void WindowManager\nParameters:\n    combos const std::vector<std::string>&\nCalls:\n    [KeyComboToString]_Key Combo to String_\n    [KeySymFromName]_Key Sym From Name_\n    [ParseKeyCombo]_Parse Key Combo_\n    [XModifierMask]_XModifierMask_\nCalled By:\n    [main]_Main Method_",
+                "children": [],
+                "expanded": false
+              },
+              {
+                "id": "eb16df88",
+                "title": "Set Clipboard Text",
+                "content": "Set Clipboard Text\n\nTakes ownership of the X11 CLIPBOARD selection and serves the supplied\ntext to requesting applications.\n\nSignature: void WindowManager::setClipboardText(const std::string& text)\nMethod: setClipboardText\nReturns: void WindowManager\nParameters:\n    text const std::string&\nCalls: (none found)\nCalled By:\n    [RegisterOperations]_Register Operations_",
+                "children": [],
+                "expanded": false
+              },
+              {
+                "id": "2fcfcd86",
+                "title": "Set List Content",
+                "content": "Set List Content\n\nSignature: void WindowManager::setList(std::vector<std::string> rows, std::size_t selected)\nMethod: setList\nReturns: void WindowManager\nParameters:\n    rows     std::vector<std::string>\n    selected std::size_t\nCalls:\n    [refresh]_Refresh Window_\nCalled By:\n    [RefreshView]_Refresh View_",
+                "children": [],
+                "expanded": false
+              },
+              {
+                "id": "c6c6e441",
+                "title": "Set Mode",
+                "content": "Set Mode\n\nUpdates the mode label shown in the bottom status bar.\n\nSignature: void WindowManager::setMode(const std::string& mode)\nMethod: setMode\nReturns: void WindowManager\nParameters:\n    mode const std::string&\nCalls:\n    [refresh]_Refresh Window_\nCalled By:\n    [RefreshView]_Refresh View_\n    [RegisterOperations]_Register Operations_",
+                "children": [],
+                "expanded": false
+              },
+              {
+                "id": "26642977",
+                "title": "Set Search Label",
+                "content": "Set Search Label\n\nUpdates the filter prompt shown on the right side of the status bar.\n\nSignature: void WindowManager::setSearch(const std::string& search)\nMethod: setSearch\nReturns: void WindowManager\nParameters:\n    search const std::string&\nCalls:\n    [refresh]_Refresh Window_\nCalled By:\n    [RefreshView]_Refresh View_",
+                "children": [],
+                "expanded": false
+              },
+              {
+                "id": "b792a032",
+                "title": "Set Window Geometry",
+                "content": "Set Window Geometry\n\nMoves and resizes the window, keeping it within the visible screen bounds.\n\nSignature: void WindowManager::setGeometry(const Geometry& geometry)\nMethod: setGeometry\nReturns: void WindowManager\nParameters:\n    geometry const Geometry&\nCalls: (none found)\nCalled By:\n    [main]_Main Method_",
+                "children": [],
+                "expanded": false
+              },
+              {
                 "id": "3ad3b108",
+                "title": "Show Method",
+                "content": "Show Method\n\nSignature: void WindowManager::show()\nMethod: show\nReturns: void WindowManager\nCalls: (none found)\nCalled By:\n    [RegisterOperations]_Register Operations_",
+                "children": [],
+                "expanded": false
+              },
+              {
+                "id": "90cec71e",
+                "title": "Theme Pixel",
+                "content": "Theme Pixel\n\nResolves a theme colour string such as \"#1a1a1a\" to an X11 pixel.\n\nSignature: unsigned long ThemePixel(Display* display, int screen, const std::string& value, unsigned long fallback)\nMethod: ThemePixel\nReturns: unsigned long\nParameters:\n    display  Display*\n    screen   int\n    value    const std::string&\n    fallback unsigned long\nCalls: (none found)\nCalled By:\n    [create]_Create Method_\n    [drawList]_Draw Clip List_",
+                "children": [],
+                "expanded": false
+              },
+              {
+                "id": "ecd7aab8",
                 "title": "WindowManager Hide Method",
                 "content": "WindowManager Hide Method\n\nSignature: void WindowManager::hide()\nMethod: hide\nReturns: void WindowManager\nCalls: (none found)\nCalled By:\n    [RegisterOperations]_Register Operations_",
                 "children": [],
                 "expanded": false
               },
               {
-                "id": "94a2a4d6",
-                "title": "WindowManager Impl Struct",
-                "content": "WindowManager Impl Struct\n\nstruct WindowManager::Impl\n{\n    Display* display { nullptr };\n    ::Window window { 0 };\n    ::Window root { 0 };\n    GC gc { nullptr };\n    XFontStruct* font { nullptr };\n    int screen { 0 };\n\n    //| Clipboard Monitoring\n    //>>\n    Atom clipboardAtom { 0 };\n    Atom utf8Atom { 0 };\n    Atom stringAtom { 0 };\n    Atom targetsAtom { 0 };\n    Atom textAtom { 0 };\n    Atom incrAtom { 0 };\n    Atom clipboardPropertyAtom { 0 };\n\n    std::string clipboardText;\n    ClipboardRead clipboardRead;\n\n    int xfixesEventBase { -1 };\n    bool clipboardMonitoring { false };",
-                "children": [],
-                "expanded": false
-              },
-              {
-                "id": "ecd7aab8",
+                "id": "d5d075c5",
                 "title": "WindowManager Run Method",
                 "content": "WindowManager Run Method\n\nSignature: void WindowManager::run()\nMethod: run\nReturns: void WindowManager\nCalls:\n    [drawList]_Draw Clip List_\n    [HandlePropertyNotify]_Handle Property Notify_\n    [HandleSelectionNotify]_Handle Selection Notify_\n    [HandleSelectionRequest]_Handle Selection Request_\n    [KeyToken]_Key Token Handler_\nCalled By:\n    [main]_Main Method_",
                 "children": [],
                 "expanded": false
               },
               {
-                "id": "24998f04",
+                "id": "cf01649a",
                 "title": "XModifierMask",
                 "content": "XModifierMask\n\nSignature: unsigned int XModifierMask(unsigned modifiers)\nMethod: XModifierMask\nReturns: unsigned int\nParameters:\n    modifiers unsigned\nCalls: (none found)\nCalled By:\n    [registerGlobalHotkeys]_Register Global Hotkeys_",
                 "children": [],
