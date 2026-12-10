@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.16)
-project(mnemosyth VERSION 1.0.0 LANGUAGES CXX)
+project(mnemosyth VERSION 1.0.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -41,6 +41,8 @@ elseif(WIN32)
     # Windows
     target_sources(mnemosyth PRIVATE src/window/window_win32.cpp )
     target_link_libraries(mnemosyth PRIVATE user32 kernel32 gdi32)
+    # Build as a GUI app (no console window) while keeping main() as entry.
+    target_link_options(mnemosyth PRIVATE -mwindows)
 endif()
 
 # Encrypted clip storage
@@ -50,6 +52,19 @@ if(SODIUM_INCLUDE_DIR AND SODIUM_LIBRARY)
     target_include_directories(mnemosyth PRIVATE ${SODIUM_INCLUDE_DIR})
     target_link_libraries(mnemosyth PRIVATE ${SODIUM_LIBRARY})
     target_compile_definitions(mnemosyth PRIVATE MNEMOSYTH_HAVE_SODIUM=1)
+elseif(WIN32)
+    # Windows cross-builds usually have no libsodium. Bundle TweetNaCl (public
+    # domain) as a compatible secretbox implementation so encrypted clip
+    # storage works and remains interchangeable with libsodium vaults.
+    message(STATUS "libsodium not found; using bundled TweetNaCl for Windows")
+    target_sources(mnemosyth PRIVATE
+        src/crypto/tweetnacl.c
+        src/crypto/tweetnacl_random.cpp
+    )
+    # Suppress warnings from the vendored public-domain TweetNaCl source.
+    set_source_files_properties(src/crypto/tweetnacl.c PROPERTIES COMPILE_OPTIONS "-w")
+    target_compile_definitions(mnemosyth PRIVATE MNEMOSYTH_HAVE_TWEETNACL=1)
+    target_link_libraries(mnemosyth PRIVATE bcrypt)
 else()
     message(WARNING "libsodium not found; encrypted clip storage will be unavailable")
 endif()
