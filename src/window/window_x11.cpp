@@ -12,6 +12,11 @@
 #include "window_manager.hpp"
 #include "../input/key_combo.hpp"
 
+
+/*>
+    Structs
+*/
+
 /*!
     Clipboard Read Struct
 */
@@ -78,70 +83,10 @@
 //<<
 //!
 
-/*!m
-    Key Sym From Name
-*/
-    KeySym KeySymFromName(const std::string& key)
-    {
-        if (key == "Esc") return XK_Escape;
-
-        if (key.size() == 1)
-        {
-            const char ch = key[0];
-            if (ch >= 'a' && ch <= 'z') return XK_a + (ch - 'a');
-            if (ch >= 'A' && ch <= 'Z') return XK_A + (ch - 'A');
-            if (ch >= '0' && ch <= '9') return static_cast<KeySym>(ch);
-        }
-
-        return XStringToKeysym(key.c_str());
-    }
-//!
-
-/*!m
-    XModifierMask
-*/
-    unsigned int XModifierMask(unsigned modifiers)
-    {
-        unsigned int mask = 0;
-
-        if (modifiers & mnemosyth::input::ModCtrl)  mask |= ControlMask;
-        if (modifiers & mnemosyth::input::ModAlt)   mask |= Mod1Mask;
-        if (modifiers & mnemosyth::input::ModShift) mask |= ShiftMask;
-        if (modifiers & mnemosyth::input::ModSuper) mask |= Mod4Mask;
-
-        return mask;
-    }
-//!
-
-/*!m
-    Theme Pixel
-
-    Resolves a theme colour string such as "#1a1a1a" to an X11 pixel.
-*/
-    unsigned long ThemePixel(Display* display, int screen,
-                             const std::string& value,
-                             unsigned long fallback)
-    {
-        if (!display || value.empty()) return fallback;
-
-        XColor color{};
-        const Colormap colormap = DefaultColormap(display, screen);
-
-        if (!XParseColor(display, colormap, value.c_str(), &color))
-        {
-            return fallback;
-        }
-
-        if (!XAllocColor(display, colormap, &color)) return fallback;
-        return color.pixel;
-    }
 //!
 
 
-
-
-
-/*!
+/*>
     Window X11 Helper Methods
 */
 namespace
@@ -555,6 +500,68 @@ namespace
     //!
 }
 //!
+
+
+/*!m
+    Key Sym From Name
+*/
+    KeySym KeySymFromName(const std::string& key)
+    {
+        if (key == "Esc") return XK_Escape;
+
+        if (key.size() == 1)
+        {
+            const char ch = key[0];
+            if (ch >= 'a' && ch <= 'z') return XK_a + (ch - 'a');
+            if (ch >= 'A' && ch <= 'Z') return XK_A + (ch - 'A');
+            if (ch >= '0' && ch <= '9') return static_cast<KeySym>(ch);
+        }
+
+        return XStringToKeysym(key.c_str());
+    }
+//!
+
+/*!m
+    XModifierMask
+*/
+    unsigned int XModifierMask(unsigned modifiers)
+    {
+        unsigned int mask = 0;
+
+        if (modifiers & mnemosyth::input::ModCtrl)  mask |= ControlMask;
+        if (modifiers & mnemosyth::input::ModAlt)   mask |= Mod1Mask;
+        if (modifiers & mnemosyth::input::ModShift) mask |= ShiftMask;
+        if (modifiers & mnemosyth::input::ModSuper) mask |= Mod4Mask;
+
+        return mask;
+    }
+//!
+
+/*!m
+    Theme Pixel
+
+    Resolves a theme colour string such as "#1a1a1a" to an X11 pixel.
+*/
+    unsigned long ThemePixel(Display* display, int screen,
+                             const std::string& value,
+                             unsigned long fallback)
+    {
+        if (!display || value.empty()) return fallback;
+
+        XColor color{};
+        const Colormap colormap = DefaultColormap(display, screen);
+
+        if (!XParseColor(display, colormap, value.c_str(), &color))
+        {
+            return fallback;
+        }
+
+        if (!XAllocColor(display, colormap, &color)) return fallback;
+        return color.pixel;
+    }
+//!
+
+
 
 /*!c
     Constructor

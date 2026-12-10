@@ -34,7 +34,7 @@ HELP - navigate key bindings reference, view binding full documentation.
 
 
 
-/*!
+/*>
     Main Helper Methods
 */
 namespace
@@ -567,3 +567,17 @@ int main(int argc, char* argv[])
     return 0;
 }
 //!
+
+
+
+/*[/About]
+    Mnemosyth was built by Baiguai.
+    It has been written in C++ using custom build scripts that utilize Make.
+
+    You can download Mnemosyth here:
+    https://github.com/baiguai/mnemosyth
+
+
+    It also uses the Docosis comments-to-documentation tool:
+    https://github.com/baiguai/docosis
+*/

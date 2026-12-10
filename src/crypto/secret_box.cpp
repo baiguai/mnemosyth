@@ -9,8 +9,19 @@
 #define MNEMOSYTH_HAVE_SODIUM 0
 #endif
 
+#ifndef MNEMOSYTH_HAVE_TWEETNACL
+#define MNEMOSYTH_HAVE_TWEETNACL 0
+#endif
+
 #if MNEMOSYTH_HAVE_SODIUM
 #include <sodium.h>
+#elif MNEMOSYTH_HAVE_TWEETNACL
+extern "C"
+{
+#include "tweetnacl.h"
+
+void randombytes(unsigned char* data, unsigned long long size);
+}
 #endif
 
 namespace mnemosyth::crypto
@@ -44,6 +55,9 @@ namespace mnemosyth::crypto
             return false;
         }
 
+        return true;
+#elif MNEMOSYTH_HAVE_TWEETNACL
+        (void)error;
         return true;
 #else
         error = "libsodium support was not compiled in";
@@ -108,6 +122,41 @@ namespace mnemosyth::crypto
         }
 
         return true;
+#elif MNEMOSYTH_HAVE_TWEETNACL
+        (void)error;
+
+        constexpr std::size_t nonce_size = crypto_secretbox_NONCEBYTES;
+        constexpr std::size_t zero_bytes = crypto_secretbox_ZEROBYTES;
+        constexpr std::size_t box_zero_bytes =
+            crypto_secretbox_BOXZEROBYTES;
+        constexpr std::size_t mac_size = zero_bytes - box_zero_bytes;
+
+        std::vector<unsigned char> message(zero_bytes + plain.size(), 0);
+        if (!plain.empty())
+        {
+            std::copy(plain.begin(), plain.end(),
+                      message.begin()
+                          + static_cast<std::ptrdiff_t>(zero_bytes));
+        }
+
+        std::vector<unsigned char> ciphertext(message.size(), 0);
+
+        sealed.assign(nonce_size + mac_size + plain.size(), 0);
+        randombytes(sealed.data(), nonce_size);
+
+        crypto_secretbox(
+            ciphertext.data(), message.data(),
+            static_cast<unsigned long long>(message.size()),
+            sealed.data(), key.data());
+
+        std::copy(
+            ciphertext.begin()
+                + static_cast<std::ptrdiff_t>(box_zero_bytes),
+            ciphertext.end(),
+            sealed.begin()
+                + static_cast<std::ptrdiff_t>(nonce_size));
+
+        return true;
 #else
         (void)key;
         (void)plain;
@@ -150,6 +199,45 @@ namespace mnemosyth::crypto
         }
 
         return true;
+#elif MNEMOSYTH_HAVE_TWEETNACL
+        constexpr std::size_t nonce_size = crypto_secretbox_NONCEBYTES;
+        constexpr std::size_t zero_bytes = crypto_secretbox_ZEROBYTES;
+        constexpr std::size_t box_zero_bytes =
+            crypto_secretbox_BOXZEROBYTES;
+        constexpr std::size_t mac_size = zero_bytes - box_zero_bytes;
+
+        if (sealed.size() < nonce_size + mac_size)
+        {
+            error = "encrypted data is truncated";
+            return false;
+        }
+
+        const std::size_t payload_size = sealed.size() - nonce_size;
+        const std::size_t plain_size = payload_size - mac_size;
+
+        std::vector<unsigned char> ciphertext(zero_bytes + plain_size, 0);
+        std::copy(
+            sealed.begin() + static_cast<std::ptrdiff_t>(nonce_size),
+            sealed.end(),
+            ciphertext.begin()
+                + static_cast<std::ptrdiff_t>(box_zero_bytes));
+
+        std::vector<unsigned char> message(ciphertext.size(), 0);
+
+        if (crypto_secretbox_open(
+                message.data(), ciphertext.data(),
+                static_cast<unsigned long long>(ciphertext.size()),
+                sealed.data(), key.data()) != 0)
+        {
+            error = "decryption failed: wrong key or corrupted data";
+            plain.clear();
+            return false;
+        }
+
+        plain.assign(
+            message.begin() + static_cast<std::ptrdiff_t>(zero_bytes),
+            message.end());
+        return true;
 #else
         (void)key;
         (void)sealed;
@@ -167,6 +255,10 @@ namespace mnemosyth::crypto
     {
 #if MNEMOSYTH_HAVE_SODIUM
         randombytes_buf(data, size);
+#elif MNEMOSYTH_HAVE_TWEETNACL
+        randombytes(
+            static_cast<unsigned char*>(data),
+            static_cast<unsigned long long>(size));
 #else
         std::fill_n(static_cast<unsigned char*>(data), size, 0);
 #endif
