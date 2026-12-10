@@ -1038,6 +1038,266 @@ namespace mnemosyth::clips
     //!
 
     /*!m
+        Move Mark Path
+
+        Reorders the node at an absolute mark path among its siblings. A
+        negative direction moves it toward the start of the list, a positive
+        direction toward the end. The active folder path is adjusted so it
+        continues to reference the same folder after the reorder.
+    */
+    bool ClipStore::MoveMarkPath(const std::vector<std::size_t>& path,
+                                 int direction, std::string& error)
+    {
+        if (path.empty() || direction == 0) return true;
+
+        const std::size_t childIndex = path.back();
+        const std::size_t parentDepth = path.size() - 1;
+
+        MarkNode* parent = &mark_root_;
+        for (std::size_t depth = 0; depth < parentDepth; ++depth)
+        {
+            const std::size_t index = path[depth];
+            if (parent->kind != MarkNode::Kind::Folder
+                || index >= parent->children.size())
+            {
+                return true;
+            }
+
+            parent = &parent->children[index];
+        }
+
+        if (parent->kind != MarkNode::Kind::Folder) return true;
+        if (childIndex >= parent->children.size()) return true;
+
+        if (direction < 0 && childIndex == 0) return true;
+        if (direction > 0 && childIndex + 1 >= parent->children.size())
+        {
+            return true;
+        }
+
+        const std::size_t targetIndex = direction < 0
+            ? childIndex - 1
+            : childIndex + 1;
+
+        std::swap(
+            parent->children[childIndex],
+            parent->children[targetIndex]);
+
+        if (!Save(error))
+        {
+            std::swap(
+                parent->children[childIndex],
+                parent->children[targetIndex]);
+            return false;
+        }
+
+        if (mark_path_.size() > parentDepth
+            && std::equal(path.begin(), path.begin() + parentDepth,
+                          mark_path_.begin()))
+        {
+            std::size_t& active = mark_path_[parentDepth];
+            if (active == childIndex) active = targetIndex;
+            else if (active == targetIndex) active = childIndex;
+        }
+
+        return true;
+    }
+    //!
+
+    /*!m
+        Move Mark Out
+
+        Moves the node at the given path into its grandparent folder, placing it
+        after the current parent folder. Returns the new path on success.
+    */
+    bool ClipStore::MoveMarkOut(const std::vector<std::size_t>& path,
+                                std::vector<std::size_t>& newPath,
+                                std::string& error)
+    {
+        newPath.clear();
+        if (path.size() < 2) return true; // already at root scope
+
+        const std::size_t parentDepth = path.size() - 2;
+        const std::size_t parentIndex = path[parentDepth];
+        const std::size_t childIndex = path.back();
+
+        MarkNode* grand = &mark_root_;
+        for (std::size_t depth = 0; depth < parentDepth; ++depth)
+        {
+            const std::size_t index = path[depth];
+            if (grand->kind != MarkNode::Kind::Folder
+                || index >= grand->children.size())
+            {
+                return true;
+            }
+            grand = &grand->children[index];
+        }
+
+        if (grand->kind != MarkNode::Kind::Folder
+            || parentIndex >= grand->children.size())
+        {
+            return true;
+        }
+
+        MarkNode* parent = &grand->children[parentIndex];
+        if (parent->kind != MarkNode::Kind::Folder
+            || childIndex >= parent->children.size())
+        {
+            return true;
+        }
+
+        MarkNode moving = std::move(parent->children[childIndex]);
+        parent->children.erase(
+            parent->children.begin()
+            + static_cast<std::ptrdiff_t>(childIndex));
+
+        const std::size_t insertIndex = parentIndex + 1;
+        grand->children.insert(
+            grand->children.begin() + static_cast<std::ptrdiff_t>(insertIndex),
+            std::move(moving));
+
+        if (!Save(error))
+        {
+            MarkNode movedBack = std::move(grand->children[insertIndex]);
+            grand->children.erase(
+                grand->children.begin()
+                + static_cast<std::ptrdiff_t>(insertIndex));
+
+            MarkNode* parentNode = &grand->children[parentIndex];
+            parentNode->children.insert(
+                parentNode->children.begin()
+                + static_cast<std::ptrdiff_t>(childIndex),
+                std::move(movedBack));
+            return false;
+        }
+
+        // Update active mark_path_ if it pointed into moved subtree or was affected by shifts.
+        if (mark_path_.size() > parentDepth)
+        {
+            if (std::equal(path.begin(), path.begin() + parentDepth, mark_path_.begin()))
+            {
+                auto& activeParent = mark_path_[parentDepth];
+                if (mark_path_.size() >= path.size()
+                    && std::equal(path.begin(), path.end(), mark_path_.begin()))
+                {
+                    // active is the moved node or inside it
+                    std::vector<std::size_t> suffix(
+                        mark_path_.begin() + static_cast<std::ptrdiff_t>(path.size()),
+                        mark_path_.end());
+                    mark_path_.assign(path.begin(), path.begin() + static_cast<std::ptrdiff_t>(parentDepth));
+                    mark_path_.push_back(insertIndex);
+                    mark_path_.insert(mark_path_.end(), suffix.begin(), suffix.end());
+                }
+                else if (activeParent == parentIndex)
+                {
+                    // active is in the same source parent
+                    if (mark_path_.size() > parentDepth + 1)
+                    {
+                        auto& activeChild = mark_path_[parentDepth + 1];
+                        if (activeChild > childIndex)
+                        {
+                            --activeChild;
+                        }
+                    }
+                }
+                else if (activeParent > parentIndex)
+                {
+                    ++activeParent;
+                }
+            }
+        }
+
+        newPath.assign(path.begin(), path.begin() + static_cast<std::ptrdiff_t>(parentDepth));
+        newPath.push_back(insertIndex);
+        return true;
+    }
+    //!
+
+    /*!m
+        Move Mark In
+
+        Moves the node at the given path into the folder immediately above it
+        within the same parent (the previous sibling), appending to that folder.
+        Returns the new path on success.
+    */
+    bool ClipStore::MoveMarkIn(const std::vector<std::size_t>& path,
+                               std::vector<std::size_t>& newPath,
+                               std::string& error)
+    {
+        newPath.clear();
+        if (path.empty()) return true;
+        const std::size_t childIndex = path.back();
+        if (childIndex == 0) return true; // no previous sibling to move into
+
+        const std::size_t parentDepth = path.size() - 1;
+        MarkNode* parent = &mark_root_;
+        for (std::size_t depth = 0; depth < parentDepth; ++depth)
+        {
+            const std::size_t index = path[depth];
+            if (parent->kind != MarkNode::Kind::Folder
+                || index >= parent->children.size())
+            {
+                return true;
+            }
+            parent = &parent->children[index];
+        }
+
+        if (parent->kind != MarkNode::Kind::Folder
+            || childIndex >= parent->children.size())
+        {
+            return true;
+        }
+
+        MarkNode* target = &parent->children[childIndex - 1];
+        if (target->kind != MarkNode::Kind::Folder) return true;
+
+        MarkNode moving = std::move(parent->children[childIndex]);
+        parent->children.erase(
+            parent->children.begin()
+            + static_cast<std::ptrdiff_t>(childIndex));
+
+        target->children.push_back(std::move(moving));
+        const std::size_t newChildIndex = target->children.size() - 1;
+
+        if (!Save(error))
+        {
+            MarkNode movedBack = std::move(target->children.back());
+            target->children.pop_back();
+            parent->children.insert(
+                parent->children.begin()
+                + static_cast<std::ptrdiff_t>(childIndex),
+                std::move(movedBack));
+            return false;
+        }
+
+        // Update active mark_path_ if it pointed to moved node/subtree.
+        if (mark_path_.size() >= path.size()
+            && std::equal(path.begin(), path.end(), mark_path_.begin()))
+        {
+            std::vector<std::size_t> suffix(
+                mark_path_.begin() + static_cast<std::ptrdiff_t>(path.size()),
+                mark_path_.end());
+            mark_path_.assign(path.begin(), path.begin() + static_cast<std::ptrdiff_t>(parentDepth));
+            mark_path_.push_back(childIndex - 1);
+            mark_path_.push_back(newChildIndex);
+            mark_path_.insert(mark_path_.end(), suffix.begin(), suffix.end());
+        }
+        else if (mark_path_.size() > parentDepth
+                 && std::equal(path.begin(), path.begin() + parentDepth, mark_path_.begin())
+                 && mark_path_[parentDepth] > childIndex)
+        {
+            // siblings after moved node shifted left in source parent
+            --mark_path_[parentDepth];
+        }
+
+        newPath.assign(path.begin(), path.begin() + static_cast<std::ptrdiff_t>(parentDepth));
+        newPath.push_back(childIndex - 1);
+        newPath.push_back(newChildIndex);
+        return true;
+    }
+    //!
+
+    /*!m
         Mark Path
 
         Returns a slash-delimited path to the active mark folder.
