@@ -5,6 +5,9 @@
 
 namespace mnemosyth::app
 {
+    /*>
+        Search Helper Methods
+    */
     namespace
     {
         /*!m
@@ -69,6 +72,7 @@ namespace mnemosyth::app
         }
         //!
     }
+    //!
 
     /*!m
         Matches Search

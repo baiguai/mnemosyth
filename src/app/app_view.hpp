@@ -5,13 +5,32 @@
 #include "../config/config.hpp"
 #include "app_state.hpp"
 
-class WindowManager;
+/*!
+    Window Manager Class
 
-namespace mnemosyth::clips
-{
-    class ClipStore;
-}
+    ----
+*/
+//>>
+    class WindowManager;
+//<<
+//!
 
+/*!
+    Clip Store
+
+    ----
+*/
+//>>
+    namespace mnemosyth::clips
+    {
+        class ClipStore;
+    }
+//<<
+//!
+
+/*!
+    Mnemosyth App
+*/
 namespace mnemosyth::app
 {
     /*!
@@ -26,4 +45,5 @@ namespace mnemosyth::app
                      const config::AppConfig& app_config);
     //<<
     //!
+//!
 }

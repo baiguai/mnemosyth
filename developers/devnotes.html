@@ -1135,6 +1135,13 @@
                     "expanded": false
                   },
                   {
+                    "id": "8b435c20",
+                    "title": "Filter Check in Normal Mode",
+                    "content": "Filter Check in Normal Mode\n\n--------------------------------------------------------------------------------\n\nif (state.mode == mode::Mode::Normal)\n{\n    selected = has_query ? state.viewSelected : clips.DisplaySelected();\n}\nelse if (state.mode == mode::Mode::Insert)\n{\n    const std::size_t cursor = std::min(\n        state.editorCursor, state.editorText.size());\n    selected = EditorLineIndex(state.editorText, cursor);\n}\nelse\n{\n    selected = state.viewSelected;\n}",
+                    "children": [],
+                    "expanded": false
+                  },
+                  {
                     "id": "019a7985",
                     "title": "Filtering Rows",
                     "content": "Filtering Rows\n\n--------------------------------------------------------------------------------\n\nfor (const auto& row : filteredRows)\n{\n    rows.push_back(row.text);\n}",
@@ -1156,6 +1163,13 @@
                     "expanded": false
                   },
                   {
+                    "id": "c7db0460",
+                    "title": "New Folder / Command / Filter Label",
+                    "content": "New Folder / Command / Filter Label\nSets the label per MODE.\n\n--------------------------------------------------------------------------------\n\nstd::string searchLabel;\nif (state.prompt == PromptKind::NewMarkFolder)\n{\n    searchLabel = \"New folder: \" + state.promptText + \"_\";\n}\nelse if (state.prompt == PromptKind::ConfigValue)\n{\n    searchLabel = state.configKey + \": \" + state.promptText + \"_\";\n    if (!state.promptError.empty())\n    {\n        searchLabel += \"  \" + state.promptError;\n    }\n}\nelse if (state.searchActive || has_query)\n{\n    searchLabel = \"/\" + state.searchQuery;\n    if (state.searchActive) searchLabel += \"_\";\n}\n\nstd::string modeLabel = mode::ModeName(state.mode);\nif (state.mode == mode::Mode::Marks)\n{\n    modeLabel += \" \" + clips.MarkPath();\n}\nelse if (state.mode == mode::Mode::Insert)\n{\n    const std::size_t cursor = std::min(\n        state.editorCursor, state.editorText.size());\n    const std::size_t line = EditorLineIndex(state.editorText, cursor)\n                           + 1;\n    const std::size_t column = cursor\n        - EditorLineStart(state.editorText, cursor) + 1;\n    modeLabel += \" \" + std::to_string(line) + \":\"\n               + std::to_string(column);\n}",
+                    "children": [],
+                    "expanded": false
+                  },
+                  {
                     "id": "3d7c900b",
                     "title": "Row / Filtered Row Sizes",
                     "content": "Row / Filtered Row Sizes\n\n--------------------------------------------------------------------------------\n\nstd::vector<std::string> rows;\nrows.reserve(filteredRows.size());",
@@ -1166,6 +1180,13 @@
                     "id": "fbec9e97",
                     "title": "Row Size Check",
                     "content": "Row Size Check\n\n--------------------------------------------------------------------------------\n\nfor (std::size_t i = 0; i < allRows.size(); ++i)\n{\n    const auto& row = allRows[i];\n    const std::string& searchable = help_key_only\n        ? row.keyText\n        : row.searchText;\n\n    if (!MatchesSearch(searchable, query)) continue;\n\n    filteredRows.push_back(row);\n    if (i < sources.size()) filteredSources.push_back(sources[i]);\n    if (i < sourcePaths.size())\n    {\n        filteredSourcePaths.push_back(sourcePaths[i]);\n    }\n}",
+                    "children": [],
+                    "expanded": false
+                  },
+                  {
+                    "id": "3f2f7bf0",
+                    "title": "Select Storage Check",
+                    "content": "Select Storage Check\n\n--------------------------------------------------------------------------------\n\nif (state.mode == mode::Mode::Normal\n    && state.viewSelected < state.clipIndices.size())\n{\n    clips.SelectStorage(state.clipIndices[state.viewSelected]);\n}",
                     "children": [],
                     "expanded": false
                   },
@@ -1182,6 +1203,20 @@
                     "content": "View Count\n\n--------------------------------------------------------------------------------\n\nstate.viewCount = filteredRows.size();\nstd::size_t selected = 0;",
                     "children": [],
                     "expanded": false
+                  },
+                  {
+                    "id": "21f13d81",
+                    "title": "View Count Safety Check",
+                    "content": "View Count Safety Check\n\n--------------------------------------------------------------------------------\n\nif (state.viewCount == 0)\n{\n    state.viewSelected = 0;\n    selected = 0;\n}\nelse\n{\n    selected = std::min(selected, state.viewCount - 1);\n    state.viewSelected = selected;\n}",
+                    "children": [],
+                    "expanded": false
+                  },
+                  {
+                    "id": "4571663a",
+                    "title": "Window Methods",
+                    "content": "Window Methods\n\n--------------------------------------------------------------------------------\n\nwindow.setMode(modeLabel);\nwindow.setSearch(searchLabel);\nwindow.setList(std::move(rows), selected);",
+                    "children": [],
+                    "expanded": false
                   }
                 ],
                 "expanded": false
@@ -1195,9 +1230,31 @@
             "content": "",
             "children": [
               {
+                "id": "0318a120",
+                "title": "Clip Store",
+                "content": "Clip Store\n\n--------------------------------------------------------------------------------\n\nnamespace mnemosyth::clips\n{\n    class ClipStore;\n}",
+                "children": [],
+                "expanded": false
+              },
+              {
+                "id": "c4dba703",
+                "title": "Mnemosyth App",
+                "content": "Mnemosyth App",
+                "children": [
+                  {
+                    "id": "094a1b49",
+                    "title": "Refresh View Forward Declaration",
+                    "content": "Refresh View Forward Declaration\n\n--------------------------------------------------------------------------------\n\nvoid RefreshView(AppState& state, WindowManager& window,\n                 clips::ClipStore& clips,\n                 const std::vector<config::Keybinding>& bindings,\n                 const config::AppConfig& app_config);",
+                    "children": [],
+                    "expanded": false
+                  }
+                ],
+                "expanded": false
+              },
+              {
                 "id": "937820a6",
-                "title": "Refresh View Forward Declaration",
-                "content": "Refresh View Forward Declaration\n\n--------------------------------------------------------------------------------\n\nvoid RefreshView(AppState& state, WindowManager& window,\n                 clips::ClipStore& clips,\n                 const std::vector<config::Keybinding>& bindings,\n                 const config::AppConfig& app_config);",
+                "title": "Window Manager Class",
+                "content": "Window Manager Class\n\n--------------------------------------------------------------------------------\n\nclass WindowManager;",
                 "children": [],
                 "expanded": false
               }
@@ -1219,14 +1276,14 @@
               {
                 "id": "1aa3eefa",
                 "title": "Editor Line Index",
-                "content": "Editor Line Index\n\nReturns the zero-based line containing the cursor.\n\nSignature: std::size_t EditorLineIndex(const std::string& text, std::size_t cursor)\nMethod: EditorLineIndex\nReturns: std::size_t\nParameters:\n    text   const std::string&\n    cursor std::size_t\nCalls: (none found)\nCalled By:\n    [EditorMoveVertical]_Editor Move Vertical_\n    [EditorRows]_Editor Rows_\n    [RefreshView]_Refresh View_",
+                "content": "Editor Line Index\n\nReturns the zero-based line containing the cursor.\n\nSignature: std::size_t EditorLineIndex(const std::string& text, std::size_t cursor)\nMethod: EditorLineIndex\nReturns: std::size_t\nParameters:\n    text   const std::string&\n    cursor std::size_t\nCalls: (none found)\nCalled By:\n    [EditorMoveVertical]_Editor Move Vertical_\n    [EditorRows]_Editor Rows_\n    [Filter Check in Normal Mode]_Filter Check in Normal Mode_\n    [New Folder / Command / Filter Label]_New Folder / Command / Filter Label_",
                 "children": [],
                 "expanded": false
               },
               {
                 "id": "5a1b0974",
                 "title": "Editor Line Start",
-                "content": "Editor Line Start\n\nReturns the cursor position at the start of the current line.\n\nSignature: std::size_t EditorLineStart(const std::string& text, std::size_t cursor)\nMethod: EditorLineStart\nReturns: std::size_t\nParameters:\n    text   const std::string&\n    cursor std::size_t\nCalls: (none found)\nCalled By:\n    [EditorMoveVertical]_Editor Move Vertical_\n    [HandleEditorKey]_Handle Editor Key_\n    [RefreshView]_Refresh View_",
+                "content": "Editor Line Start\n\nReturns the cursor position at the start of the current line.\n\nSignature: std::size_t EditorLineStart(const std::string& text, std::size_t cursor)\nMethod: EditorLineStart\nReturns: std::size_t\nParameters:\n    text   const std::string&\n    cursor std::size_t\nCalls: (none found)\nCalled By:\n    [EditorMoveVertical]_Editor Move Vertical_\n    [HandleEditorKey]_Handle Editor Key_\n    [New Folder / Command / Filter Label]_New Folder / Command / Filter Label_",
                 "children": [],
                 "expanded": false
               },
@@ -1304,22 +1361,30 @@
             "children": [
               {
                 "id": "fc9eea87",
-                "title": "Lowercase Text",
-                "content": "Lowercase Text\n\nSignature: std::string Lowercase(const std::string& text)\nMethod: Lowercase\nReturns: std::string\nParameters:\n    text const std::string&\nCalls: (none found)\nCalled By:\n    [MatchesSearch]_Matches Search_",
-                "children": [],
+                "title": "Search Helper Methods",
+                "content": "Search Helper Methods",
+                "children": [
+                  {
+                    "id": "ec77f0b4",
+                    "title": "Lowercase Text",
+                    "content": "Lowercase Text\n\nSignature: std::string Lowercase(const std::string& text)\nMethod: Lowercase\nReturns: std::string\nParameters:\n    text const std::string&\nCalls: (none found)\nCalled By:\n    [MatchesSearch]_Matches Search_",
+                    "children": [],
+                    "expanded": false
+                  },
+                  {
+                    "id": "392aa810",
+                    "title": "Wildcard Match",
+                    "content": "Wildcard Match\n\nSignature: bool WildcardMatch(const std::string& text, const std::string& pattern)\nMethod: WildcardMatch\nReturns: bool\nParameters:\n    text    const std::string&\n    pattern const std::string&\nCalls: (none found)\nCalled By:\n    [MatchesSearch]_Matches Search_",
+                    "children": [],
+                    "expanded": false
+                  }
+                ],
                 "expanded": false
               },
               {
-                "id": "9a6f6b8a",
+                "id": "1cb920ca",
                 "title": "Matches Search",
                 "content": "Matches Search\n\nMatches case-insensitively. Queries without wildcards match as a\nsubstring; queries containing '*' match the whole value as a wildcard.\n\nSignature: bool MatchesSearch(const std::string& text, const std::string& query)\nMethod: MatchesSearch\nReturns: bool\nParameters:\n    text  const std::string&\n    query const std::string&\nCalls:\n    [Lowercase]_Lowercase Text_\n    [WildcardMatch]_Wildcard Match_\nCalled By:\n    [Row Size Check]_Row Size Check_",
-                "children": [],
-                "expanded": false
-              },
-              {
-                "id": "f44da125",
-                "title": "Wildcard Match",
-                "content": "Wildcard Match\n\nSignature: bool WildcardMatch(const std::string& text, const std::string& pattern)\nMethod: WildcardMatch\nReturns: bool\nParameters:\n    text    const std::string&\n    pattern const std::string&\nCalls: (none found)\nCalled By:\n    [MatchesSearch]_Matches Search_",
                 "children": [],
                 "expanded": false
               }
@@ -1483,7 +1548,7 @@
               {
                 "id": "59683949",
                 "title": "Display Selected Clip",
-                "content": "Display Selected Clip\n\nReturns the selected index in newest-first display order.\n\nSignature: std::size_t ClipStore::DisplaySelected() const\nMethod: DisplaySelected\nReturns: std::size_t ClipStore\nQualifiers: const\nCalls: (none found)\nCalled By:\n    [RefreshView]_Refresh View_",
+                "content": "Display Selected Clip\n\nReturns the selected index in newest-first display order.\n\nSignature: std::size_t ClipStore::DisplaySelected() const\nMethod: DisplaySelected\nReturns: std::size_t ClipStore\nQualifiers: const\nCalls: (none found)\nCalled By:\n    [Filter Check in Normal Mode]_Filter Check in Normal Mode_",
                 "children": [],
                 "expanded": false
               },
@@ -1525,7 +1590,7 @@
               {
                 "id": "5b06d0ee",
                 "title": "Mark Path",
-                "content": "Mark Path\n\nReturns a slash-delimited path to the active mark folder.\n\nSignature: std::string ClipStore::MarkPath() const\nMethod: MarkPath\nReturns: std::string ClipStore\nQualifiers: const\nCalls: (none found)\nCalled By:\n    [RefreshView]_Refresh View_\n    [RegisterOperations]_Register Operations_",
+                "content": "Mark Path\n\nReturns a slash-delimited path to the active mark folder.\n\nSignature: std::string ClipStore::MarkPath() const\nMethod: MarkPath\nReturns: std::string ClipStore\nQualifiers: const\nCalls: (none found)\nCalled By:\n    [New Folder / Command / Filter Label]_New Folder / Command / Filter Label_\n    [RegisterOperations]_Register Operations_",
                 "children": [],
                 "expanded": false
               },
@@ -1658,7 +1723,7 @@
               {
                 "id": "4b901c81",
                 "title": "Select Storage Index",
-                "content": "Select Storage Index\n\nSignature: void ClipStore::SelectStorage(std::size_t clipIndex)\nMethod: SelectStorage\nReturns: void ClipStore\nParameters:\n    clipIndex std::size_t\nCalls: (none found)\nCalled By:\n    [RefreshView]_Refresh View_\n    [RegisterOperations]_Register Operations_",
+                "content": "Select Storage Index\n\nSignature: void ClipStore::SelectStorage(std::size_t clipIndex)\nMethod: SelectStorage\nReturns: void ClipStore\nParameters:\n    clipIndex std::size_t\nCalls: (none found)\nCalled By:\n    [RegisterOperations]_Register Operations_\n    [Select Storage Check]_Select Storage Check_",
                 "children": [],
                 "expanded": false
               },
@@ -2273,7 +2338,7 @@
               {
                 "id": "f417d790",
                 "title": "Mode Name",
-                "content": "Mode Name\n\nSignature: inline std::string ModeName(Mode mode)\nMethod: ModeName\nReturns: inline std::string\nParameters:\n    mode Mode\nCalls: (none found)\nCalled By:\n    [main]_Main Method_\n    [RefreshView]_Refresh View_",
+                "content": "Mode Name\n\nSignature: inline std::string ModeName(Mode mode)\nMethod: ModeName\nReturns: inline std::string\nParameters:\n    mode Mode\nCalls: (none found)\nCalled By:\n    [main]_Main Method_\n    [New Folder / Command / Filter Label]_New Folder / Command / Filter Label_",
                 "children": [],
                 "expanded": false
               }
@@ -2526,21 +2591,21 @@
               {
                 "id": "dc944bab",
                 "title": "Set List Content",
-                "content": "Set List Content\n\nSignature: void WindowManager::setList( std::vector<std::string> rows, std::size_t selected)\nMethod: setList\nReturns: void WindowManager\nParameters:\n    rows     std::vector<std::string>\n    selected std::size_t\nCalls:\n    [refresh]_Refresh Window_\nCalled By:\n    [RefreshView]_Refresh View_\n\nvoid WindowManager::setList(\n    std::vector<std::string> rows, std::size_t selected)\n{\n    if (!impl_) return;\n\n    impl_->listRows = std::move(rows);\n    impl_->listOffset = 0;\n\n    if (impl_->listRows.empty())\n    {\n        impl_->listSelected = 0;\n    }\n    else\n    {\n        impl_->listSelected = std::min(\n            selected, impl_->listRows.size() - 1);\n    }\n\n    refresh();\n}",
+                "content": "Set List Content\n\nSignature: void WindowManager::setList( std::vector<std::string> rows, std::size_t selected)\nMethod: setList\nReturns: void WindowManager\nParameters:\n    rows     std::vector<std::string>\n    selected std::size_t\nCalls:\n    [refresh]_Refresh Window_\nCalled By:\n    [Window Methods]_Window Methods_\n\nvoid WindowManager::setList(\n    std::vector<std::string> rows, std::size_t selected)\n{\n    if (!impl_) return;\n\n    impl_->listRows = std::move(rows);\n    impl_->listOffset = 0;\n\n    if (impl_->listRows.empty())\n    {\n        impl_->listSelected = 0;\n    }\n    else\n    {\n        impl_->listSelected = std::min(\n            selected, impl_->listRows.size() - 1);\n    }\n\n    refresh();\n}",
                 "children": [],
                 "expanded": false
               },
               {
                 "id": "6c67b0bd",
                 "title": "Set Mode",
-                "content": "Set Mode\n\nUpdates the mode label shown in the bottom status bar.\n\nSignature: void WindowManager::setMode(const std::string& mode)\nMethod: setMode\nReturns: void WindowManager\nParameters:\n    mode const std::string&\nCalls:\n    [refresh]_Refresh Window_\nCalled By:\n    [RefreshView]_Refresh View_\n    [RegisterOperations]_Register Operations_\n\nvoid WindowManager::setMode(const std::string& mode)\n{\n    if (!impl_) return;\n\n    impl_->modeLabel = mode + \"    ? - help\";\n    refresh();\n}",
+                "content": "Set Mode\n\nUpdates the mode label shown in the bottom status bar.\n\nSignature: void WindowManager::setMode(const std::string& mode)\nMethod: setMode\nReturns: void WindowManager\nParameters:\n    mode const std::string&\nCalls:\n    [refresh]_Refresh Window_\nCalled By:\n    [RegisterOperations]_Register Operations_\n    [Window Methods]_Window Methods_\n\nvoid WindowManager::setMode(const std::string& mode)\n{\n    if (!impl_) return;\n\n    impl_->modeLabel = mode + \"    ? - help\";\n    refresh();\n}",
                 "children": [],
                 "expanded": false
               },
               {
                 "id": "e4e51676",
                 "title": "Set Search Label",
-                "content": "Set Search Label\n\nUpdates the filter prompt shown on the right side of the status bar.\n\nSignature: void WindowManager::setSearch(const std::string& search)\nMethod: setSearch\nReturns: void WindowManager\nParameters:\n    search const std::string&\nCalls:\n    [refresh]_Refresh Window_\nCalled By:\n    [RefreshView]_Refresh View_\n\nvoid WindowManager::setSearch(const std::string& search)\n{\n    if (!impl_) return;\n\n    impl_->searchLabel = search;\n    refresh();\n}",
+                "content": "Set Search Label\n\nUpdates the filter prompt shown on the right side of the status bar.\n\nSignature: void WindowManager::setSearch(const std::string& search)\nMethod: setSearch\nReturns: void WindowManager\nParameters:\n    search const std::string&\nCalls:\n    [refresh]_Refresh Window_\nCalled By:\n    [Window Methods]_Window Methods_\n\nvoid WindowManager::setSearch(const std::string& search)\n{\n    if (!impl_) return;\n\n    impl_->searchLabel = search;\n    refresh();\n}",
                 "children": [],
                 "expanded": false
               },
@@ -2746,21 +2811,21 @@
               {
                 "id": "2fcfcd86",
                 "title": "Set List Content",
-                "content": "Set List Content\n\nSignature: void WindowManager::setList(std::vector<std::string> rows, std::size_t selected)\nMethod: setList\nReturns: void WindowManager\nParameters:\n    rows     std::vector<std::string>\n    selected std::size_t\nCalls:\n    [refresh]_Refresh Window_\nCalled By:\n    [RefreshView]_Refresh View_",
+                "content": "Set List Content\n\nSignature: void WindowManager::setList(std::vector<std::string> rows, std::size_t selected)\nMethod: setList\nReturns: void WindowManager\nParameters:\n    rows     std::vector<std::string>\n    selected std::size_t\nCalls:\n    [refresh]_Refresh Window_\nCalled By:\n    [Window Methods]_Window Methods_",
                 "children": [],
                 "expanded": false
               },
               {
                 "id": "c6c6e441",
                 "title": "Set Mode",
-                "content": "Set Mode\n\nUpdates the mode label shown in the bottom status bar.\n\nSignature: void WindowManager::setMode(const std::string& mode)\nMethod: setMode\nReturns: void WindowManager\nParameters:\n    mode const std::string&\nCalls:\n    [refresh]_Refresh Window_\nCalled By:\n    [RefreshView]_Refresh View_\n    [RegisterOperations]_Register Operations_",
+                "content": "Set Mode\n\nUpdates the mode label shown in the bottom status bar.\n\nSignature: void WindowManager::setMode(const std::string& mode)\nMethod: setMode\nReturns: void WindowManager\nParameters:\n    mode const std::string&\nCalls:\n    [refresh]_Refresh Window_\nCalled By:\n    [RegisterOperations]_Register Operations_\n    [Window Methods]_Window Methods_",
                 "children": [],
                 "expanded": false
               },
               {
                 "id": "26642977",
                 "title": "Set Search Label",
-                "content": "Set Search Label\n\nUpdates the filter prompt shown on the right side of the status bar.\n\nSignature: void WindowManager::setSearch(const std::string& search)\nMethod: setSearch\nReturns: void WindowManager\nParameters:\n    search const std::string&\nCalls:\n    [refresh]_Refresh Window_\nCalled By:\n    [RefreshView]_Refresh View_",
+                "content": "Set Search Label\n\nUpdates the filter prompt shown on the right side of the status bar.\n\nSignature: void WindowManager::setSearch(const std::string& search)\nMethod: setSearch\nReturns: void WindowManager\nParameters:\n    search const std::string&\nCalls:\n    [refresh]_Refresh Window_\nCalled By:\n    [Window Methods]_Window Methods_",
                 "children": [],
                 "expanded": false
               },

@@ -615,51 +615,76 @@ namespace mnemosyth::app
         //<<
         //!
 
-        if (state.mode == mode::Mode::Normal
-            && state.viewSelected < state.clipIndices.size())
-        {
-            clips.SelectStorage(state.clipIndices[state.viewSelected]);
-        }
+        /*!
+            Select Storage Check
 
-        std::string searchLabel;
-        if (state.prompt == PromptKind::NewMarkFolder)
-        {
-            searchLabel = "New folder: " + state.promptText + "_";
-        }
-        else if (state.prompt == PromptKind::ConfigValue)
-        {
-            searchLabel = state.configKey + ": " + state.promptText + "_";
-            if (!state.promptError.empty())
+            ----
+        */
+        //>>
+            if (state.mode == mode::Mode::Normal
+                && state.viewSelected < state.clipIndices.size())
             {
-                searchLabel += "  " + state.promptError;
+                clips.SelectStorage(state.clipIndices[state.viewSelected]);
             }
-        }
-        else if (state.searchActive || has_query)
-        {
-            searchLabel = "/" + state.searchQuery;
-            if (state.searchActive) searchLabel += "_";
-        }
+        //<<
+        //!
 
-        std::string modeLabel = mode::ModeName(state.mode);
-        if (state.mode == mode::Mode::Marks)
-        {
-            modeLabel += " " + clips.MarkPath();
-        }
-        else if (state.mode == mode::Mode::Insert)
-        {
-            const std::size_t cursor = std::min(
-                state.editorCursor, state.editorText.size());
-            const std::size_t line = EditorLineIndex(state.editorText, cursor)
-                                   + 1;
-            const std::size_t column = cursor
-                - EditorLineStart(state.editorText, cursor) + 1;
-            modeLabel += " " + std::to_string(line) + ":"
-                       + std::to_string(column);
-        }
+        /*!
+            New Folder / Command / Filter Label
+            Sets the label per MODE.
 
-        window.setMode(modeLabel);
-        window.setSearch(searchLabel);
-        window.setList(std::move(rows), selected);
+            ----
+        */
+        //>>
+            std::string searchLabel;
+            if (state.prompt == PromptKind::NewMarkFolder)
+            {
+                searchLabel = "New folder: " + state.promptText + "_";
+            }
+            else if (state.prompt == PromptKind::ConfigValue)
+            {
+                searchLabel = state.configKey + ": " + state.promptText + "_";
+                if (!state.promptError.empty())
+                {
+                    searchLabel += "  " + state.promptError;
+                }
+            }
+            else if (state.searchActive || has_query)
+            {
+                searchLabel = "/" + state.searchQuery;
+                if (state.searchActive) searchLabel += "_";
+            }
+
+            std::string modeLabel = mode::ModeName(state.mode);
+            if (state.mode == mode::Mode::Marks)
+            {
+                modeLabel += " " + clips.MarkPath();
+            }
+            else if (state.mode == mode::Mode::Insert)
+            {
+                const std::size_t cursor = std::min(
+                    state.editorCursor, state.editorText.size());
+                const std::size_t line = EditorLineIndex(state.editorText, cursor)
+                                       + 1;
+                const std::size_t column = cursor
+                    - EditorLineStart(state.editorText, cursor) + 1;
+                modeLabel += " " + std::to_string(line) + ":"
+                           + std::to_string(column);
+            }
+        //<<
+        //!
+
+        /*!
+            Window Methods
+
+            ----
+        */
+        //>>
+            window.setMode(modeLabel);
+            window.setSearch(searchLabel);
+            window.setList(std::move(rows), selected);
+        //<<
+        //!
     }
     //!
 }
