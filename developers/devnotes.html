@@ -1052,66 +1052,131 @@
             "content": "",
             "children": [
               {
-                "id": "7f091558",
-                "title": "Append Global Mark Rows",
-                "content": "Append Global Mark Rows\n\nFlattens the entire mark tree with folder-qualified row labels.\n\nSignature: void AppendGlobalMarkRows( const std::vector<mnemosyth::clips::MarkNode>& children, std::vector<std::size_t>& path, std::vector<std::string>& folders, std::vector<ViewRow>& rows, std::vector<std::vector<std::size_t>>& paths)\nMethod: AppendGlobalMarkRows\nReturns: void\nParameters:\n    children const std::vector<mnemosyth::clips::MarkNode>&\n    path     std::vector<std::size_t>&\n    folders  std::vector<std::string>&\n    rows     std::vector<ViewRow>&\n    paths    std::vector<std::vector<std::size_t>>&\nCalls:\n    [PreviewText]_Preview Text_\nCalled By:\n    [AppendGlobalMarkRows]_Append Global Mark Rows_\n    [RefreshView]_Refresh View_",
-                "children": [],
+                "id": "a42f673b",
+                "title": "App View Helper Methods",
+                "content": "App View Helper Methods",
+                "children": [
+                  {
+                    "id": "4ba06286",
+                    "title": "Append Global Mark Rows",
+                    "content": "Append Global Mark Rows\n\nFlattens the entire mark tree with folder-qualified row labels.\n\nSignature: void AppendGlobalMarkRows( const std::vector<mnemosyth::clips::MarkNode>& children, std::vector<std::size_t>& path, std::vector<std::string>& folders, std::vector<ViewRow>& rows, std::vector<std::vector<std::size_t>>& paths)\nMethod: AppendGlobalMarkRows\nReturns: void\nParameters:\n    children const std::vector<mnemosyth::clips::MarkNode>&\n    path     std::vector<std::size_t>&\n    folders  std::vector<std::string>&\n    rows     std::vector<ViewRow>&\n    paths    std::vector<std::vector<std::size_t>>&\nCalls:\n    [PreviewText]_Preview Text_\nCalled By:\n    [AppendGlobalMarkRows]_Append Global Mark Rows_\n    [Mode Switch]_Mode Switch_",
+                    "children": [],
+                    "expanded": false
+                  },
+                  {
+                    "id": "b03b70e4",
+                    "title": "Config Rows",
+                    "content": "Config Rows\n\nSignature: std::vector<ViewRow> ConfigRows(const config::AppConfig& config)\nMethod: ConfigRows\nReturns: std::vector<ViewRow>\nParameters:\n    config const config::AppConfig&\nCalls:\n    [AppConfigEntries]_Application Config Entries_\n    [PadRight]_Pad Right_\nCalled By:\n    [Mode Switch]_Mode Switch_",
+                    "children": [],
+                    "expanded": false
+                  },
+                  {
+                    "id": "d0ee3ce6",
+                    "title": "Editor Rows",
+                    "content": "Editor Rows\n\nRenders the multiline clip editor with line numbers and a caret on\nthe active line.\n\nSignature: std::vector<ViewRow> EditorRows(const AppState& state)\nMethod: EditorRows\nReturns: std::vector<ViewRow>\nParameters:\n    state const AppState&\nCalls:\n    [EditorLineIndex]_Editor Line Index_\n    [PadRight]_Pad Right_\nCalled By:\n    [Mode Switch]_Mode Switch_",
+                    "children": [],
+                    "expanded": false
+                  },
+                  {
+                    "id": "94266a66",
+                    "title": "Empty Row",
+                    "content": "Empty Row\n\nSignature: std::vector<std::string> EmptyRow(const char* message)\nMethod: EmptyRow\nReturns: std::vector<std::string>\nParameters:\n    message const char*\nCalls: (none found)\nCalled By:\n    [Empty Collections Checks]_Empty Collections Checks_",
+                    "children": [],
+                    "expanded": false
+                  },
+                  {
+                    "id": "49f4657b",
+                    "title": "Help Rows",
+                    "content": "Help Rows\n\nSignature: std::vector<ViewRow> HelpRows( const std::vector<config::Keybinding>& bindings)\nMethod: HelpRows\nReturns: std::vector<ViewRow>\nParameters:\n    bindings const std::vector<config::Keybinding>&\nCalls:\n    [PadRight]_Pad Right_\nCalled By:\n    [Mode Switch]_Mode Switch_",
+                    "children": [],
+                    "expanded": false
+                  },
+                  {
+                    "id": "1a8379fa",
+                    "title": "Pad Right",
+                    "content": "Pad Right\n\nSignature: std::string PadRight(std::string value, std::size_t width)\nMethod: PadRight\nReturns: std::string\nParameters:\n    value std::string\n    width std::size_t\nCalls: (none found)\nCalled By:\n    [ConfigRows]_Config Rows_\n    [EditorRows]_Editor Rows_\n    [HelpRows]_Help Rows_\n    [Mode Switch]_Mode Switch_",
+                    "children": [],
+                    "expanded": false
+                  },
+                  {
+                    "id": "25372bf5",
+                    "title": "Preview Text",
+                    "content": "Preview Text\n\nProduces a single display line for arbitrary clip text.\n\nSignature: std::string PreviewText(const std::string& text)\nMethod: PreviewText\nReturns: std::string\nParameters:\n    text const std::string&\nCalls: (none found)\nCalled By:\n    [AppendGlobalMarkRows]_Append Global Mark Rows_\n    [Mode Switch]_Mode Switch_",
+                    "children": [],
+                    "expanded": false
+                  },
+                  {
+                    "id": "7c634546",
+                    "title": "View Row Struct",
+                    "content": "View Row Struct\n\nSeparates the row shown in the window from the text used by the\nmode's filter. Help bindings also carry a key-only search value.\n\n!_method",
+                    "children": [],
+                    "expanded": false
+                  }
+                ],
                 "expanded": false
               },
               {
-                "id": "c30d0e6e",
-                "title": "Config Rows",
-                "content": "Config Rows\n\nSignature: std::vector<ViewRow> ConfigRows(const config::AppConfig& config)\nMethod: ConfigRows\nReturns: std::vector<ViewRow>\nParameters:\n    config const config::AppConfig&\nCalls:\n    [AppConfigEntries]_Application Config Entries_\n    [PadRight]_Pad Right_\nCalled By:\n    [RefreshView]_Refresh View_",
-                "children": [],
-                "expanded": false
-              },
-              {
-                "id": "ae763e36",
-                "title": "Editor Rows",
-                "content": "Editor Rows\n\nRenders the multiline clip editor with line numbers and a caret on\nthe active line.\n\nSignature: std::vector<ViewRow> EditorRows(const AppState& state)\nMethod: EditorRows\nReturns: std::vector<ViewRow>\nParameters:\n    state const AppState&\nCalls:\n    [EditorLineIndex]_Editor Line Index_\n    [PadRight]_Pad Right_\nCalled By:\n    [RefreshView]_Refresh View_",
-                "children": [],
-                "expanded": false
-              },
-              {
-                "id": "00059df3",
-                "title": "Empty Row",
-                "content": "Empty Row\n\nSignature: std::vector<std::string> EmptyRow(const char* message)\nMethod: EmptyRow\nReturns: std::vector<std::string>\nParameters:\n    message const char*\nCalls: (none found)\nCalled By:\n    [RefreshView]_Refresh View_",
-                "children": [],
-                "expanded": false
-              },
-              {
-                "id": "ee15f838",
-                "title": "Help Rows",
-                "content": "Help Rows\n\nSignature: std::vector<ViewRow> HelpRows( const std::vector<config::Keybinding>& bindings)\nMethod: HelpRows\nReturns: std::vector<ViewRow>\nParameters:\n    bindings const std::vector<config::Keybinding>&\nCalls:\n    [PadRight]_Pad Right_\nCalled By:\n    [RefreshView]_Refresh View_",
-                "children": [],
-                "expanded": false
-              },
-              {
-                "id": "e5189117",
-                "title": "Pad Right",
-                "content": "Pad Right\n\nSignature: std::string PadRight(std::string value, std::size_t width)\nMethod: PadRight\nReturns: std::string\nParameters:\n    value std::string\n    width std::size_t\nCalls: (none found)\nCalled By:\n    [ConfigRows]_Config Rows_\n    [EditorRows]_Editor Rows_\n    [HelpRows]_Help Rows_\n    [RefreshView]_Refresh View_",
-                "children": [],
-                "expanded": false
-              },
-              {
-                "id": "24d763f1",
-                "title": "Preview Text",
-                "content": "Preview Text\n\nProduces a single display line for arbitrary clip text.\n\nSignature: std::string PreviewText(const std::string& text)\nMethod: PreviewText\nReturns: std::string\nParameters:\n    text const std::string&\nCalls: (none found)\nCalled By:\n    [AppendGlobalMarkRows]_Append Global Mark Rows_\n    [RefreshView]_Refresh View_",
-                "children": [],
-                "expanded": false
-              },
-              {
-                "id": "943609ea",
+                "id": "a67932d8",
                 "title": "Refresh View",
                 "content": "Refresh View\n\nBuilds and filters the rows for the current mode and pushes them to the\nwindow. Normal and pinned modes retain a map from visible rows back to\ntheir storage indices; marks retain absolute tree paths so actions\ntarget filtered and globally searched rows.\n\nSignature: void RefreshView(AppState& state, WindowManager& window, clips::ClipStore& clips, const std::vector<config::Keybinding>& bindings, const config::AppConfig& app_config)\nMethod: RefreshView\nReturns: void\nParameters:\n    state      AppState&\n    window     WindowManager&\n    clips      clips::ClipStore&\n    bindings   const std::vector<config::Keybinding>&\n    app_config const config::AppConfig&\nCalls:\n    [AppendGlobalMarkRows]_Append Global Mark Rows_\n    [ConfigRows]_Config Rows_\n    [DisplayRows]_Display Clip Rows_\n    [PinnedDisplayRows]_Display Pinned Clip Rows_\n    [DisplaySelected]_Display Selected Clip_\n    [EditorLineIndex]_Editor Line Index_\n    [EditorLineStart]_Editor Line Start_\n    [EditorRows]_Editor Rows_\n    [EmptyRow]_Empty Row_\n    [HelpRows]_Help Rows_\n    [MarkChildren]_Mark Children_\n    [MarkPath]_Mark Path_\n    [MatchesSearch]_Matches Search_\n    [ModeName]_Mode Name_\n    [PadRight]_Pad Right_\n    [PreviewText]_Preview Text_\n    [SelectStorage]_Select Storage Index_\n    [setList]_Set List Content_\n    [setList]_Set List Content_\n    [setMode]_Set Mode_\n    [setMode]_Set Mode_\n    [setSearch]_Set Search Label_\n    [setSearch]_Set Search Label_\nCalled By:\n    [main]_Main Method_",
-                "children": [],
-                "expanded": false
-              },
-              {
-                "id": "a42f673b",
-                "title": "View Row Struct",
-                "content": "View Row Struct\n\nSeparates the row shown in the window from the text used by the\nmode's filter. Help bindings also carry a key-only search value.\n\n!_method",
-                "children": [],
+                "children": [
+                  {
+                    "id": "a5cef1e5",
+                    "title": "Declarations",
+                    "content": "Declarations\n\n--------------------------------------------------------------------------------\n\nstd::vector<ViewRow> allRows;\nstd::vector<std::size_t> sources;\nstd::vector<std::vector<std::size_t>> sourcePaths;\n\nconst bool has_query = !state.searchQuery.empty();\nconst bool help_key_only = state.mode == mode::Mode::Help\n    && has_query\n    && state.searchQuery.front() == ':';\nconst bool marks_scoped = state.mode == mode::Mode::Marks\n    && has_query\n    && state.searchQuery.front() == ':';\nconst bool marks_global = state.mode == mode::Mode::Marks\n    && has_query\n    && !marks_scoped;\n\nstd::string query = state.searchQuery;\nif (help_key_only || marks_scoped) query = query.substr(1);\n\nstate.clipIndices.clear();\nstate.pinnedIndices.clear();\nstate.configIndices.clear();\nstate.markPaths.clear();",
+                    "children": [],
+                    "expanded": false
+                  },
+                  {
+                    "id": "f3ac9693",
+                    "title": "Empty Collections Checks",
+                    "content": "Empty Collections Checks\n\n--------------------------------------------------------------------------------\n\nif (rows.empty())\n{\n    if (has_query)\n    {\n        rows = EmptyRow(\"No matches.\");\n    }\n    else\n    {\n        switch (state.mode)\n        {\n            case mode::Mode::Normal:\n                break;\n\n            case mode::Mode::Insert:\n                rows = EmptyRow(\"No clip selected.\");\n                break;\n\n            case mode::Mode::Marks:\n                rows = EmptyRow(\"No marks.\");\n                break;\n\n            case mode::Mode::Pinned:\n                rows = EmptyRow(\"No pinned clips.\");\n                break;\n\n            case mode::Mode::Config:\n                rows = EmptyRow(\"No settings.\");\n                break;\n\n            case mode::Mode::Themes:\n                rows = EmptyRow(\"No themes found.\");\n                break;\n\n            case mode::Mode::Help:\n                rows = EmptyRow(\"No key bindings loaded.\");\n                break;\n        }\n    }\n}",
+                    "children": [],
+                    "expanded": false
+                  },
+                  {
+                    "id": "019a7985",
+                    "title": "Filtering Rows",
+                    "content": "Filtering Rows\n\n--------------------------------------------------------------------------------\n\nfor (const auto& row : filteredRows)\n{\n    rows.push_back(row.text);\n}",
+                    "children": [],
+                    "expanded": false
+                  },
+                  {
+                    "id": "78592f55",
+                    "title": "Mode checks",
+                    "content": "Mode checks\n\n--------------------------------------------------------------------------------\n\nif (state.mode == mode::Mode::Normal)\n{\n    state.clipIndices = filteredSources;\n}\nelse if (state.mode == mode::Mode::Pinned)\n{\n    state.pinnedIndices = filteredSources;\n}\nelse if (state.mode == mode::Mode::Config)\n{\n    state.configIndices = filteredSources;\n}\nelse if (state.mode == mode::Mode::Marks)\n{\n    state.markPaths = filteredSourcePaths;\n}",
+                    "children": [],
+                    "expanded": false
+                  },
+                  {
+                    "id": "ffc7b02a",
+                    "title": "Mode Switch",
+                    "content": "Mode Switch\n\nswitch (state.mode)\n{\n    case mode::Mode::Normal:\n    {\n        const auto displayRows = clips.DisplayRows();\n        const auto& items = clips.Items();\n        sources.reserve(displayRows.size());\n\n        for (std::size_t i = 0; i < displayRows.size(); ++i)\n        {\n            const std::size_t source = items.size() - 1 - i;\n            sources.push_back(source);\n            allRows.push_back(\n            {\n                displayRows[i],\n                items[source].text,\n                \"\"\n            });\n        }\n        break;\n    }\n\n    case mode::Mode::Insert:\n        allRows = EditorRows(state);\n        break;\n\n    case mode::Mode::Marks:\n    {\n        if (marks_global)\n        {\n            std::vector<std::size_t> path;\n            std::vector<std::string> folders;\n            AppendGlobalMarkRows(\n                clips.MarkRoot().children, path, folders,\n                allRows, sourcePaths);\n            break;\n        }\n\n        const auto& children = clips.MarkChildren();\n        const auto basePath = clips.MarkCurrentPath();\n        sourcePaths.reserve(children.size());\n\n        for (std::size_t i = 0; i < children.size(); ++i)\n        {\n            const auto& child = children[i];\n\n            if (child.kind == mnemosyth::clips::MarkNode::Kind::Folder)\n            {\n                allRows.push_back(\n                {\n                    \"> \" + child.name,\n                    child.name,\n                    \"\"\n                });\n            }\n            else\n            {\n                allRows.push_back(\n                {\n                    PreviewText(child.text),\n                    child.text,\n                    \"\"\n                });\n            }\n\n            auto path = basePath;\n            path.push_back(i);\n            sourcePaths.push_back(std::move(path));\n        }\n        break;\n    }\n\n    case mode::Mode::Pinned:\n    {\n        const auto displayRows = clips.PinnedDisplayRows();\n        const auto& items = clips.Items();\n        std::size_t row = 0;\n        sources.reserve(displayRows.size());\n\n        for (std::size_t i = items.size(); i > 0; --i)\n        {\n            const std::size_t source = i - 1;\n            if (!items[source].pinned) continue;\n\n            sources.push_back(source);\n            allRows.push_back(\n            {\n                displayRows[row++],\n                items[source].text,\n                \"\"\n            });\n        }\n        break;\n    }\n\n    case mode::Mode::Config:\n    {\n        allRows = ConfigRows(app_config);\n        sources.reserve(allRows.size());\n\n        for (std::size_t i = 0; i < allRows.size(); ++i)\n        {\n            sources.push_back(i);\n        }\n        break;\n    }\n\n    case mode::Mode::Themes:\n    {\n        for (const auto& theme : state.themes)\n        {\n            const std::string value = PadRight(theme.name, 22)\n                + theme.description;\n            allRows.push_back({ value, value, \"\" });\n        }\n        break;\n    }\n\n    case mode::Mode::Help:\n        allRows = HelpRows(bindings);\n        break;\n}",
+                    "children": [],
+                    "expanded": false
+                  },
+                  {
+                    "id": "3d7c900b",
+                    "title": "Row / Filtered Row Sizes",
+                    "content": "Row / Filtered Row Sizes\n\n--------------------------------------------------------------------------------\n\nstd::vector<std::string> rows;\nrows.reserve(filteredRows.size());",
+                    "children": [],
+                    "expanded": false
+                  },
+                  {
+                    "id": "fbec9e97",
+                    "title": "Row Size Check",
+                    "content": "Row Size Check\n\n--------------------------------------------------------------------------------\n\nfor (std::size_t i = 0; i < allRows.size(); ++i)\n{\n    const auto& row = allRows[i];\n    const std::string& searchable = help_key_only\n        ? row.keyText\n        : row.searchText;\n\n    if (!MatchesSearch(searchable, query)) continue;\n\n    filteredRows.push_back(row);\n    if (i < sources.size()) filteredSources.push_back(sources[i]);\n    if (i < sourcePaths.size())\n    {\n        filteredSourcePaths.push_back(sourcePaths[i]);\n    }\n}",
+                    "children": [],
+                    "expanded": false
+                  },
+                  {
+                    "id": "f1a22669",
+                    "title": "Vectors",
+                    "content": "Vectors\n\n--------------------------------------------------------------------------------\n\nstd::vector<ViewRow> filteredRows;\nstd::vector<std::size_t> filteredSources;\nstd::vector<std::vector<std::size_t>> filteredSourcePaths;",
+                    "children": [],
+                    "expanded": false
+                  }
+                ],
                 "expanded": false
               }
             ],
@@ -1240,7 +1305,7 @@
               {
                 "id": "9a6f6b8a",
                 "title": "Matches Search",
-                "content": "Matches Search\n\nMatches case-insensitively. Queries without wildcards match as a\nsubstring; queries containing '*' match the whole value as a wildcard.\n\nSignature: bool MatchesSearch(const std::string& text, const std::string& query)\nMethod: MatchesSearch\nReturns: bool\nParameters:\n    text  const std::string&\n    query const std::string&\nCalls:\n    [Lowercase]_Lowercase Text_\n    [WildcardMatch]_Wildcard Match_\nCalled By:\n    [RefreshView]_Refresh View_",
+                "content": "Matches Search\n\nMatches case-insensitively. Queries without wildcards match as a\nsubstring; queries containing '*' match the whole value as a wildcard.\n\nSignature: bool MatchesSearch(const std::string& text, const std::string& query)\nMethod: MatchesSearch\nReturns: bool\nParameters:\n    text  const std::string&\n    query const std::string&\nCalls:\n    [Lowercase]_Lowercase Text_\n    [WildcardMatch]_Wildcard Match_\nCalled By:\n    [Row Size Check]_Row Size Check_",
                 "children": [],
                 "expanded": false
               },
@@ -1397,14 +1462,14 @@
               {
                 "id": "9208f227",
                 "title": "Display Clip Rows",
-                "content": "Display Clip Rows\n\nSignature: std::vector<std::string> ClipStore::DisplayRows() const\nMethod: DisplayRows\nReturns: std::vector<std::string> ClipStore\nQualifiers: const\nCalls:\n    [BuildDisplayRows]_Build Display Rows_\nCalled By:\n    [RefreshView]_Refresh View_",
+                "content": "Display Clip Rows\n\nSignature: std::vector<std::string> ClipStore::DisplayRows() const\nMethod: DisplayRows\nReturns: std::vector<std::string> ClipStore\nQualifiers: const\nCalls:\n    [BuildDisplayRows]_Build Display Rows_\nCalled By:\n    [Mode Switch]_Mode Switch_",
                 "children": [],
                 "expanded": false
               },
               {
                 "id": "1ecd10ee",
                 "title": "Display Pinned Clip Rows",
-                "content": "Display Pinned Clip Rows\n\nSignature: std::vector<std::string> ClipStore::PinnedDisplayRows() const\nMethod: PinnedDisplayRows\nReturns: std::vector<std::string> ClipStore\nQualifiers: const\nCalls:\n    [BuildDisplayRows]_Build Display Rows_\nCalled By:\n    [RefreshView]_Refresh View_",
+                "content": "Display Pinned Clip Rows\n\nSignature: std::vector<std::string> ClipStore::PinnedDisplayRows() const\nMethod: PinnedDisplayRows\nReturns: std::vector<std::string> ClipStore\nQualifiers: const\nCalls:\n    [BuildDisplayRows]_Build Display Rows_\nCalled By:\n    [Mode Switch]_Mode Switch_",
                 "children": [],
                 "expanded": false
               },
@@ -1439,7 +1504,7 @@
               {
                 "id": "0b5e6293",
                 "title": "Mark Children",
-                "content": "Mark Children\n\nReturns the children of the active mark folder.\n\nSignature: const std::vector<MarkNode>& ClipStore::MarkChildren() const\nMethod: MarkChildren\nReturns: const std::vector<MarkNode>& ClipStore\nQualifiers: const\nCalls:\n    [CurrentMarkFolder]_Current Mark Folder_\n    [CurrentMarkFolder]_Current Mark Folder Const_\nCalled By:\n    [RefreshView]_Refresh View_\n    [RegisterOperations]_Register Operations_",
+                "content": "Mark Children\n\nReturns the children of the active mark folder.\n\nSignature: const std::vector<MarkNode>& ClipStore::MarkChildren() const\nMethod: MarkChildren\nReturns: const std::vector<MarkNode>& ClipStore\nQualifiers: const\nCalls:\n    [CurrentMarkFolder]_Current Mark Folder_\n    [CurrentMarkFolder]_Current Mark Folder Const_\nCalled By:\n    [Mode Switch]_Mode Switch_\n    [RegisterOperations]_Register Operations_",
                 "children": [],
                 "expanded": false
               },

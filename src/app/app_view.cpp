@@ -14,6 +14,9 @@
 
 namespace mnemosyth::app
 {
+    /*>
+        App View Helper Methods
+    */
     namespace
     {
         /*!m
@@ -250,6 +253,7 @@ namespace mnemosyth::app
         }
         //!
     }
+    //!
 
     /*!m
         Refresh View
@@ -264,6 +268,12 @@ namespace mnemosyth::app
                      const std::vector<config::Keybinding>& bindings,
                      const config::AppConfig& app_config)
     {
+        /*!
+            Declarations
+
+            ----
+        */
+        //>>
         std::vector<ViewRow> allRows;
         std::vector<std::size_t> sources;
         std::vector<std::vector<std::size_t>> sourcePaths;
@@ -282,6 +292,17 @@ namespace mnemosyth::app
         std::string query = state.searchQuery;
         if (help_key_only || marks_scoped) query = query.substr(1);
 
+        state.clipIndices.clear();
+        state.pinnedIndices.clear();
+        state.configIndices.clear();
+        state.markPaths.clear();
+        //<<
+        //!
+
+        /*!
+            Mode Switch
+        */
+        //>>
         switch (state.mode)
         {
             case mode::Mode::Normal:
@@ -404,11 +425,27 @@ namespace mnemosyth::app
                 allRows = HelpRows(bindings);
                 break;
         }
+        //<<
+        //!
 
+        /*!
+            Vectors
+
+            ----
+        */
+        //>>
         std::vector<ViewRow> filteredRows;
         std::vector<std::size_t> filteredSources;
         std::vector<std::vector<std::size_t>> filteredSourcePaths;
+        //<<
+        //!
 
+        /*!
+            Row Size Check
+
+            ----
+        */
+        //>>
         for (std::size_t i = 0; i < allRows.size(); ++i)
         {
             const auto& row = allRows[i];
@@ -425,12 +462,15 @@ namespace mnemosyth::app
                 filteredSourcePaths.push_back(sourcePaths[i]);
             }
         }
+        //<<
+        //!
 
-        state.clipIndices.clear();
-        state.pinnedIndices.clear();
-        state.configIndices.clear();
-        state.markPaths.clear();
+        /*!
+            Mode checks
 
+            ----
+        */
+        //>>
         if (state.mode == mode::Mode::Normal)
         {
             state.clipIndices = filteredSources;
@@ -447,15 +487,39 @@ namespace mnemosyth::app
         {
             state.markPaths = filteredSourcePaths;
         }
+        //<<
+        //!
 
+        /*!
+            Row / Filtered Row Sizes
+
+            ----
+        */
+        //>>
         std::vector<std::string> rows;
         rows.reserve(filteredRows.size());
+        //<<
+        //!
 
+        /*!
+            Filtering Rows
+
+            ----
+        */
+        //>>
         for (const auto& row : filteredRows)
         {
             rows.push_back(row.text);
         }
+        //<<
+        //!
 
+        /*!
+            Empty Collections Checks
+
+            ----
+        */
+        //>>
         if (rows.empty())
         {
             if (has_query)
@@ -495,6 +559,8 @@ namespace mnemosyth::app
                 }
             }
         }
+        //<<
+        //!
 
         state.viewCount = filteredRows.size();
 
