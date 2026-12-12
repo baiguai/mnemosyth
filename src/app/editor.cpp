@@ -4,6 +4,13 @@
 
 namespace mnemosyth::app
 {
+    /*>
+        Introduction to Editor.cpp
+
+        This code handles the clip editor interface.
+    */
+    //!
+
     /*!m
         Normalize Editor Text
 

@@ -15,6 +15,13 @@
 namespace mnemosyth::app
 {
     /*>
+        Introduction to App View
+        The app view code file is responsible for doing UI refreshes.
+        It checks the current MODE and draws the appropriate interface for that MODE.
+    */
+    //!
+
+    /*>
         App View Helper Methods
     */
     namespace
@@ -35,6 +42,8 @@ namespace mnemosyth::app
 
         /*!m
             Pad Right
+
+            This is used to create aligned columns of text.
         */
             std::string PadRight(std::string value, std::size_t width)
             {
@@ -50,7 +59,7 @@ namespace mnemosyth::app
         /*!m
             Preview Text
 
-            Produces a single display line for arbitrary clip text.
+            Collapses multi-line clips into a single row as a preview.
         */
             std::string PreviewText(const std::string& text)
             {
@@ -86,6 +95,7 @@ namespace mnemosyth::app
             Append Global Mark Rows
 
             Flattens the entire mark tree with folder-qualified row labels.
+            This is used when filtering the bookmarked clips so that the filtered results show their path in the bookmarked clips tree.
         */
             void AppendGlobalMarkRows(
                 const std::vector<mnemosyth::clips::MarkNode>& children,
@@ -145,15 +155,28 @@ namespace mnemosyth::app
         */
             std::vector<ViewRow> EditorRows(const AppState& state)
             {
+                /*>
+                    Editor Variables
+
+                    ----
+                */
+                //>>
                 const std::string& text = state.editorText;
-                const std::size_t cursor = std::min(
-                    state.editorCursor, text.size());
+                const std::size_t cursor = std::min(state.editorCursor, text.size());
                 const std::size_t cursorLine = EditorLineIndex(text, cursor);
 
                 std::vector<ViewRow> rows;
                 std::size_t lineNumber = 1;
                 std::size_t start = 0;
+                //<<
+                //!
 
+                /*!
+                    Iterate over the text that was pulled from the state.
+
+                    ----
+                */
+                //>>
                 while (start <= text.size())
                 {
                     const std::size_t end = text.find('\n', start);
@@ -188,6 +211,8 @@ namespace mnemosyth::app
                     if (end == std::string::npos) break;
                     start = end + 1;
                 }
+                //<<
+                //!
 
                 return rows;
             }
@@ -195,6 +220,8 @@ namespace mnemosyth::app
 
         /*!m
             Config Rows
+
+            Build the config list from the config file entries.
         */
             std::vector<ViewRow> ConfigRows(const config::AppConfig& config)
             {
@@ -216,6 +243,8 @@ namespace mnemosyth::app
 
         /*!m
             Help Rows
+
+            Build the help list from the key bindings config file.
         */
             std::vector<ViewRow> HelpRows(
                 const std::vector<config::Keybinding>& bindings)
@@ -246,6 +275,8 @@ namespace mnemosyth::app
 
         /*!m
             Empty Row
+
+            This is used to display a message when there are no items in the various lists.
         */
             std::vector<std::string> EmptyRow(const char* message)
             {
