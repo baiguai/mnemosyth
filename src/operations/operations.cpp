@@ -420,10 +420,12 @@ namespace mnemosyth::operations
 
         operations["mark_parent"] = [&state, &clips]
         {
-            if (clips.MarkPath() == "/") return;
+            const auto& path = clips.MarkCurrentPath();
+            if (path.empty()) return;
 
+            const std::size_t childIndex = path.back();
             clips.ParentMarkFolder();
-            state.viewSelected = 0;
+            state.viewSelected = childIndex;
             state.searchActive = false;
             state.searchQuery.clear();
         };
