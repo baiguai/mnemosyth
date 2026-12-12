@@ -10,6 +10,15 @@
 
 namespace mnemosyth::app
 {
+    /*>
+        Introduction to State Header
+
+        This header defines the commands that require prompts.
+        And it declares the Application state struct.
+    */
+    //!
+
+
     /*!
         Prompt Kind Enum
 

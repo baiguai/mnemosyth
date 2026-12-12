@@ -1030,14 +1030,21 @@
             "content": "",
             "children": [
               {
-                "id": "77889c87",
+                "id": "215ba4e7",
+                "title": "Introduction to State Header",
+                "content": "Introduction to State Header\n\nThis header defines the commands that require prompts.\nAnd it declares the Application state struct.",
+                "children": [],
+                "expanded": false
+              },
+              {
+                "id": "e4073985",
                 "title": "App State Struct",
                 "content": "App State Struct\n\n--------------------------------------------------------------------------------\n\nstruct AppState\n{\n    mnemosyth::mode::Mode mode { mnemosyth::mode::Mode::Normal };\n    std::size_t viewSelected { 0 };\n    std::size_t viewCount { 0 };\n    bool searchActive { false };\n    std::string searchQuery;\n    std::vector<std::size_t> clipIndices;\n    std::vector<std::size_t> pinnedIndices;\n    std::vector<std::size_t> configIndices;\n    std::vector<std::vector<std::size_t>> markPaths;\n    PromptKind prompt { PromptKind::None };\n    std::string promptText;\n    std::string promptError;\n    std::string configKey;\n    std::vector<config::ThemeInfo> themes;\n    config::ThemeInfo originalTheme;\n    std::size_t configReturnIndex { 0 };\n    std::array<unsigned char, 16> editorClipId { };\n    std::string editorText;\n    std::size_t editorCursor { 0 };\n};",
                 "children": [],
                 "expanded": false
               },
               {
-                "id": "215ba4e7",
+                "id": "77889c87",
                 "title": "Prompt Kind Enum",
                 "content": "Prompt Kind Enum\n\nIdentifies the text-input prompt currently awaiting input.\n\nenum class PromptKind\n{\n    None,\n    NewMarkFolder,\n    ConfigValue\n};",
                 "children": [],
